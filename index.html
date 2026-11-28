@@ -3938,7 +3938,7 @@ window.DMG_WORDS={"abiotic":["adj","non-living, e.g. temperature, light, water"]
  document.head.appendChild(css);
  const fab=document.createElement('button');fab.id='dmgDictFab';fab.type='button';fab.textContent='📖 Dictionary';document.body.appendChild(fab);
  const box=document.createElement('div');box.id='dmgDict';
- box.innerHTML='<div class="sheet"><div class="hd"><b>📖 Dictionary</b><button type="button" class="x">✕ Close</button></div><form autocomplete="off"><input type="search" placeholder="Type a word, e.g. osmosis or ambiguous" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="submit" class="go">Search</button></form><div class="res"></div></div>';
+ box.innerHTML='<div class="sheet"><div class="hd"><b>📖 Dictionary</b><button type="button" class="x">✕ Close</button></div><form autocomplete="off"><input type="search" placeholder="Type any word, e.g. osmosis, happy, government" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="submit" class="go">Search</button></form><div class="res"></div></div>';
  document.body.appendChild(box);
  const inp=box.querySelector('input'),res=box.querySelector('.res');
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3950,14 +3950,43 @@ window.DMG_WORDS={"abiotic":["adj","non-living, e.g. temperature, light, water"]
   r('ies','y');r('es','');r('s','');r('ing','');r('ing','e');r('ed','');r('ed','e');r('ly','');r('ally','al');r('ation','e');r('ness','');r('ment','');r('ive','e');r('al','');r('ity','e');r('ic','');return o;}
  function genFind(q){const t=q.toLowerCase();const w=W();for(const s of stems(t)){if(w[s])return [s,w[s]];}return null;}
  const POS={n:'noun',v:'verb',adj:'adjective',adv:'adverb'};
+ /* ---------- Advanced lookup: any English word, online, with offline memory ---------- */
+ const CK='dmgDictCache',RK='dmgDictRecent';let seq=0,audio=null;
+ function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+ function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+ function cacheGet(w){const c=lsGet(CK,{});return c[w]?c[w].d:null;}
+ function cacheSet(w,d){const c=lsGet(CK,{});c[w]={t:Date.now(),d:d};const ks=Object.keys(c);if(ks.length>300){ks.sort((a,b)=>c[a].t-c[b].t).slice(0,ks.length-300).forEach(k=>delete c[k]);}lsSet(CK,c);}
+ function addRecent(q){const w=String(q||'').toLowerCase().trim();if(!w||w.length>40||w.split(' ').length>3)return;let r=lsGet(RK,[]).filter(x=>x!==w);r.unshift(w);lsSet(RK,r.slice(0,12));}
+ function recentChips(){const r=lsGet(RK,[]);const base=['osmosis','isotope','momentum','enzyme','equilibrium','refraction'];const list=(r.length?r:base);return (r.length?'<p class="muted" style="margin:10px 0 4px">Recent searches</p>':'')+'<div class="sug">'+list.map(s=>'<button type="button" data-w="'+esc(s)+'">'+esc(s)+'</button>').join('')+'</div>';}
+ function slim(d){const out={word:'',ph:'',audio:'',m:[]};(Array.isArray(d)?d:[]).slice(0,2).forEach(e=>{if(!out.word)out.word=e.word||'';if(!out.ph)out.ph=e.phonetic||((e.phonetics||[]).find(p=>p.text)||{}).text||'';if(!out.audio){const a=(e.phonetics||[]).find(p=>p.audio);if(a)out.audio=a.audio;}
+   (e.meanings||[]).forEach(m=>{out.m.push({p:m.partOfSpeech||'',d:(m.definitions||[]).slice(0,3).map(x=>({t:x.definition||'',e:x.example||''})),s:(m.synonyms||[]).concat(...(m.definitions||[]).map(x=>x.synonyms||[])).filter((v,i,a)=>a.indexOf(v)===i).slice(0,6)});});});out.m=out.m.slice(0,4);return out;}
+ function showOnline(w,d,fromCache){
+  const old=res.querySelector('#dmgOnl'),nl=res.querySelector('#dmgNoLocal');if(old)old.remove();if(nl){const nx=nl.nextElementSibling;if(nx&&nx.classList.contains('sug'))nx.remove();nl.remove();}
+  const o=d&&d.m?d:slim(d);if(!o.m||!o.m.length)return;
+  let h='<div class="card"><h4>'+esc(o.word||w)+'<span class="tag">Online dictionary'+(fromCache?' · saved':'')+'</span></h4>';
+  if(o.ph||o.audio)h+='<p class="muted" style="margin:0 0 4px">'+esc(o.ph||'')+(o.audio?' <button type="button" data-audio="'+esc(o.audio)+'" style="background:#ece1f4;color:#4b2468;border:0;border-radius:12px;padding:3px 10px;font:700 12px Arial,sans-serif;cursor:pointer">🔊 Hear it</button>':'')+'</p>';
+  o.m.forEach(m=>{h+='<p style="margin:8px 0 2px"><b><i>'+esc(m.p)+'</i></b></p><ol style="margin:0;padding-left:20px">'+m.d.map(x=>'<li>'+esc(x.t)+(x.e?'<br><span class="muted"><i>“'+esc(x.e)+'”</i></span>':'')+'</li>').join('')+'</ol>';
+   if(m.s&&m.s.length)h+='<div class="sug"><span class="muted">Similar:</span>'+m.s.map(s=>'<button type="button" data-w="'+esc(s)+'">'+esc(s)+'</button>').join('')+'</div>';});
+  h+='</div>';res.insertAdjacentHTML('beforeend',h);addRecent(w);}
+ function online(q,haveLocal){
+  const w=String(q||'').toLowerCase().trim();
+  if(!/^[a-z][a-z' -]{0,40}$/.test(w))return;
+  const c=cacheGet(w);if(c){showOnline(w,c,true);return;}
+  if(!navigator.onLine){const p=document.createElement('p');p.className='muted';p.textContent='📴 You are offline. Words you have looked up before work offline; new everyday words need internet once.';res.appendChild(p);return;}
+  const holder=document.createElement('p');holder.className='muted';holder.id='dmgOnl';holder.textContent='🌐 Looking up online…';res.appendChild(holder);
+  const my=++seq;
+  fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w)).then(r=>{if(r.status===404)throw new Error('nf');if(!r.ok)throw new Error('err');return r.json();}).then(d=>{if(my!==seq)return;const o=slim(d);if(!o.m.length)throw new Error('nf');cacheSet(w,o);showOnline(w,o,false);}).catch(e=>{if(my!==seq)return;const nf=e&&e.message==='nf';if(nf&&haveLocal){holder.remove();return;}holder.textContent=nf?'No online entry found for “'+w+'”. Check the spelling.':'Could not reach the online dictionary. Check your internet and try again.';});
+ }
+ res.addEventListener('click',e=>{const a=e.target.closest('[data-audio]');if(a){try{if(audio)audio.pause();audio=new Audio(a.dataset.audio);audio.play().catch(()=>{});}catch(x){}}});
+
  function render(q){
   let h='';const m=sciMatches(q);
   m.forEach(k=>{h+='<div class="card"><h4>'+esc(k)+'<span class="tag">Science glossary</span></h4><p>'+esc(G[k])+'</p></div>';});
   const g=genFind(q);
   if(g)h+='<div class="card"><h4>'+esc(g[0])+'<span class="tag">Dictionary</span></h4><p><b><i>'+esc(POS[g[1][0]]||g[1][0])+'</i></b> — '+esc(g[1][1])+'</p></div>';
   if(!m.length&&!g){const t=q.toLowerCase();const near=Object.keys(W()).concat(keys).filter(k=>k[0]===t[0]&&(k.startsWith(t.slice(0,3))||t.startsWith(k.slice(0,3)))).slice(0,6);
-   h+='<p class="muted">“'+esc(q)+'” is not in the offline dictionary (it works without internet, so it only holds science terms and common exam words).'+(near.length?' Did you mean:':'')+'</p>'+(near.length?'<div class="sug">'+near.map(s=>'<button type="button" data-w="'+esc(s)+'">'+esc(s)+'</button>').join('')+'</div>':'');}
-  res.innerHTML=h;}
+   h+='<p class="muted" id="dmgNoLocal">“'+esc(q)+'” is not in the offline dictionary (it works without internet, so it only holds science terms and common exam words).'+(near.length?' Did you mean:':'')+'</p>'+(near.length?'<div class="sug">'+near.map(s=>'<button type="button" data-w="'+esc(s)+'">'+esc(s)+'</button>').join('')+'</div>':'');}
+  res.innerHTML=h;if(m.length||g)addRecent(q);{const t0=String(q).toLowerCase().trim().replace(/ +/g,' ');if(!g&&!(G[t0]||ALIAS[t0]||NK[nk(t0)]))online(q,!!(m.length||g));}}
  const STOP=new Set('what is are was the a an of meaning mean means define definition definitions explain tell me about who why how does do in to for and or by with on at as it its this that these those please word words'.split(' '));
  function lookup(q){q=(q||'').trim();if(!q)return;inp.value=q;
   const clean=q.replace(/[?.,!;:"“”]/g,' ').trim();
@@ -3968,7 +3997,7 @@ window.DMG_WORDS={"abiotic":["adj","non-living, e.g. temperature, light, water"]
     let h='';ws.slice(0,5).forEach(w=>{const m=G[w]?[w]:[];const g=genFind(w);if(m.length)h+='<div class="card"><h4>'+esc(w)+'<span class="tag">Science glossary</span></h4><p>'+esc(G[w])+'</p></div>';else if(g)h+='<div class="card"><h4>'+esc(g[0])+'<span class="tag">Dictionary</span></h4><p><b><i>'+esc(POS[g[1][0]]||g[1][0])+'</i></b> — '+esc(g[1][1])+'</p></div>';});
     res.innerHTML=h||'<p class="muted">No match for “'+esc(q)+'”. Try one word at a time.</p>';return;}}
   render(clean||q);}
- function openDict(w){box.classList.add('on');if(w){lookup(w);}else{res.innerHTML='<p class="muted">Type any word to see its meaning. Tip: <b>select a word</b> in a lesson or question first, then tap the Dictionary button to look it up instantly.</p><div class="sug">'+['osmosis','isotope','momentum','enzyme','equilibrium','refraction'].map(s=>'<button type="button" data-w="'+s+'">'+s+'</button>').join('')+'</div>';setTimeout(()=>{try{inp.focus()}catch(e){}},80);}}
+ function openDict(w){box.classList.add('on');if(w){lookup(w);}else{res.innerHTML='<p class="muted">Type any word to see its meaning. Tip: <b>select a word</b> in a lesson or question first, then tap the Dictionary button. Science and exam words work offline; everyday words need internet the first time and are then saved.</p>'+recentChips();setTimeout(()=>{try{inp.focus()}catch(e){}},80);}}
  res.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b)lookup(b.dataset.w);});
  box.querySelector('form').onsubmit=e=>{e.preventDefault();lookup(inp.value);};
  box.querySelector('.x').onclick=()=>box.classList.remove('on');
