@@ -3626,3 +3626,57 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+
+<!-- DAHMIE: About the Author is tucked behind a button -->
+<style id="dmg-author-css">
+#dmgAuthorBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1.5px solid #68e0bd;background:rgba(104,224,189,.12);color:inherit;font:800 15px system-ui,Arial,sans-serif;cursor:pointer}
+#dmgAuthorBtn span{font-weight:600;opacity:.8}
+#dmgAuthorBox{border:1px solid rgba(104,224,189,.35);border-radius:14px;padding:12px 12px 2px;margin:0 0 14px;background:rgba(104,224,189,.06)}
+#dmgAuthorBox[hidden]{display:none}
+#dmgWelcomeH{margin:2px 0 8px;font-size:19px}
+</style>
+<script id="dmg-author">
+(function(){
+ function fix(){
+  var card=document.getElementById('aboutAuthor');if(!card||card.getAttribute('data-dmg-author'))return;
+  var head=card.firstElementChild;
+  if(!head||!head.querySelector('img'))return;
+  card.setAttribute('data-dmg-author','1');
+  var box=document.createElement('div');box.id='dmgAuthorBox';box.hidden=true;
+  var moved=[head];
+  [].forEach.call(card.querySelectorAll(':scope > p'),function(p){
+   var t=(p.textContent||'').trim();
+   if(/^Hi, I.m Dahmie/i.test(t)||/^If you enjoy it/i.test(t))moved.push(p);
+  });
+  var btn=document.createElement('button');btn.type='button';btn.id='dmgAuthorBtn';btn.setAttribute('aria-expanded','false');
+  btn.innerHTML='👑 About the author <span>▾</span>';
+  btn.onclick=function(){var open=box.hidden;box.hidden=!open;btn.setAttribute('aria-expanded',String(open));btn.lastChild.textContent=open?'▴':'▾';if(open){try{box.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}}};
+  var h=document.createElement('h2');h.id='dmgWelcomeH';h.textContent='Before you start';
+  card.insertBefore(btn,card.firstChild);card.insertBefore(box,btn.nextSibling);card.insertBefore(h,box.nextSibling);
+  moved.forEach(function(el){box.appendChild(el);});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();
+})();
+</script>
+
+<!-- DAHMIE: Study Centre + Dictionary buttons under "Continue to CBT" -->
+<style id="dmg-introtools-css">
+#dmgIntroTools{display:flex;gap:10px;margin-top:12px}
+#dmgIntroTools button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:13px 10px;border-radius:14px;border:1.5px solid #68e0bd;background:rgba(104,224,189,.14);color:inherit;font:800 15px system-ui,Arial,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#dmgIntroTools button:active{background:rgba(104,224,189,.3)}
+</style>
+<script id="dmg-introtools">
+(function(){
+ function fix(){
+  var go=document.getElementById('continueToCbtBtn');if(!go||document.getElementById('dmgIntroTools'))return;
+  var row=document.createElement('div');row.id='dmgIntroTools';
+  var s=document.createElement('button');s.type='button';s.id='dmgIntroStudy';s.innerHTML='📚 Study Centre';
+  s.onclick=function(){try{window.toggleStudyCentre();}catch(e){}};
+  var d=document.createElement('button');d.type='button';d.id='dmgIntroDict';d.innerHTML='📖 Dictionary';
+  d.onclick=function(){var f=document.getElementById('dmgDictFab');if(f)f.click();};
+  row.appendChild(s);row.appendChild(d);
+  go.parentNode.insertBefore(row,go.nextSibling);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();
+})();
+</script>
