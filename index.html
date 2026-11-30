@@ -1292,7 +1292,7 @@ window.DMG_WORDS={"abiotic":["adj","non-living, e.g. temperature, light, water"]
  document.addEventListener('selectionchange',()=>{clearTimeout(onSel.t);onSel.t=setTimeout(onSel,150);});
  fab.addEventListener('click',()=>{const w=(Date.now()-selAt<30000)?sel:'';sel='';fab.textContent='📖 Dictionary';openDict(w.replace(/[^A-Za-z'\- ]/g,'').trim());});
  /* hide the dictionary while the CBT exam (or its essay/practical panels) is open */
- function cbtOn(){const vis=id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')};return vis('exam')||vis('sources')||vis('year2022sources');}
+ function cbtOn(){const vis=id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')};return ['setup','exam','sources','year2022sources','result','review','searchCentre'].some(vis);}
  function sync(){const on=cbtOn();fab.style.setProperty('display',on?'none':'flex','important');if(on&&box.classList.contains('on'))box.classList.remove('on');}
  setInterval(sync,300);sync();
  /* keep Back button clear of the dictionary button */
@@ -2147,7 +2147,7 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
    const exam=['exam','sources','year2022sources'].some(id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')});
    const cbtMode=['setup','exam','sources','year2022sources','result','review','searchCentre'].some(id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')&&e.style.display!=='none'});
    if(dict)dict.style.setProperty('display',cbtMode?'none':'flex','important');
-   if(study)study.style.setProperty('display',cbtMode?'none':'flex','important');
+   if(study)study.style.setProperty('display','none','important');
    if(back)back.style.setProperty('display',back.classList.contains('on')?'flex':'none','important');
    /* Calculator: only in CBT mode (exam, essay/practical sources, 2022 paper) or inside the Study Centre */
    const sp=document.getElementById('studyPanel');
@@ -3668,6 +3668,7 @@ html.dmg-m-home #dmgHome{display:block}
 #dmgAbout .abgo{display:block;width:100%;margin-top:20px;padding:14px;border:0;border-radius:14px;background:#0f4d3f;color:#fff;font:800 16px system-ui;cursor:pointer}
 /* mode rules: no floating icon bar on the home page */
 html.dmg-m-home #dahmieBottomDock,html.dmg-m-home #dmgDockHandle,html.dmg-m-home #calcFab{display:none!important}
+html.dmg-dock-empty #dahmieBottomDock,html.dmg-dock-empty #dmgDockHandle{display:none!important}
 /* the old landing card is replaced by the home page */
 #aboutAuthor{display:none!important}
 /* Home button inside CBT mode */
@@ -3734,7 +3735,9 @@ html.dmg-m-home #dahmieBottomDock,html.dmg-m-home #dmgDockHandle,html.dmg-m-home
   if(m!==last){['home','cbt','study'].forEach(function(k){de.classList.toggle('dmg-m-'+k,k===m);});last=m;}
   addHomeBtns();
   /* CBT mode: Study + Dictionary are not available (hide straight away; the icon bar re-shows them later when you leave) */
-  if(m==='cbt'){[].forEach.call(document.querySelectorAll('#dahmieBottomDock .dock-item'),function(el){if(/Dictionary|Study/.test(el.textContent))el.style.setProperty('display','none','important');});}
+  [].forEach.call(document.querySelectorAll('#dahmieBottomDock .dock-item'),function(el){var t=el.textContent;if(/Study/.test(t)||(m==='cbt'&&/Dictionary/.test(t)))el.style.setProperty('display','none','important');});
+  var dk=document.getElementById('dahmieBottomDock');
+  if(dk){var any=[].some.call(dk.querySelectorAll('.dock-item'),function(el){return getComputedStyle(el).display!=='none';});document.documentElement.classList.toggle('dmg-dock-empty',!any);}
   /* first visit on this phone: show the author page once, after the number/guide screens are done */
   if(m==='home'&&lsGet(SEEN)!=='1'&&!document.querySelector('#v5Gate,#dmgReg,#dahmieGuide,#dahmieSplash,#dahmieSplash2')){
    var sh=$('dmgAbout');if(!sh||!sh.classList.contains('on'))openAbout();
