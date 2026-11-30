@@ -3632,29 +3632,30 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
 
 <!-- DAHMIE: Home page (CBT MODE / STUDY CENTER), mode rules, and About the author behind an icon -->
 <style id="dmg-home-css">
-#dmgHome{position:fixed;inset:0;z-index:2147470000;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;color:#1a1a1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#dmgHome{position:fixed;inset:0;z-index:2147470000;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--h-bg,#fff);color:var(--h-fg,#1a1a1a);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 html.dmg-m-home #dmgHome{display:block}
 #dmgHome .hh{box-sizing:border-box;max-width:560px;margin:0 auto;padding:max(26px,env(safe-area-inset-top)) 20px 40px}
 #dmgHome .hh-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
 #dmgHome .hh-hello{font-size:34px;font-weight:800;letter-spacing:-.5px}
-#dmgHome .hh-sub{margin-top:2px;color:#6b6f6c;font-size:14px}
-#dmgHome .hh-ic{width:58px;height:58px;border-radius:50%;border:1.5px solid #e5cfcb;background:#fff;color:#b4170a;font-size:26px;display:grid;place-items:center;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}
+#dmgHome .hh-sub{margin-top:2px;color:var(--h-sub,#6b6f6c);font-size:14px}
+#dmgHome .hh-ic{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--h-icbd,#e5cfcb);background:var(--h-icbg,#fff);color:#b4170a;font-size:24px;display:grid;place-items:center;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}
 #dmgHome h3{font-size:20px;font-weight:700;margin:26px 0 12px}
 #dmgHome .hh-card{display:flex;align-items:center;gap:16px;width:100%;box-sizing:border-box;text-align:left;border-radius:20px;padding:18px 16px;margin:0 0 14px;border:1.5px solid;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
 #dmgHome .hh-card:active{transform:scale(.985)}
 #dmgHome .hh-ill{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;font-size:38px;flex:none}
 #dmgHome .hh-card b{display:block;font-size:21px;letter-spacing:.3px}
 #dmgHome .hh-card span{display:block;margin-top:5px;font-size:14px;line-height:1.4}
-#dmgHome .hh-cbt{background:#fbf4ec;border-color:#f1e0c4;color:#6a3a08}
+#dmgHome .hh-cbt{background:var(--h-cbtbg,#fbf4ec);border-color:var(--h-cbtbd,#f1e0c4);color:var(--h-cbtfg,#6a3a08)}
 #dmgHome .hh-cbt .hh-ill{background:#ff8a0b}
-#dmgHome .hh-cbt span{color:#6c5a46}
-#dmgHome .hh-study{background:#e8f4ea;border-color:#cfe6d3;color:#0d5a2b}
+#dmgHome .hh-cbt span{color:var(--h-cbtsub,#6c5a46)}
+#dmgHome .hh-study{background:var(--h-stbg,#e8f4ea);border-color:var(--h-stbd,#cfe6d3);color:var(--h-stfg,#0d5a2b)}
 #dmgHome .hh-study .hh-ill{background:#1f9d4d}
-#dmgHome .hh-study span{color:#4d6554}
+#dmgHome .hh-study span{color:var(--h-stsub,#4d6554)}
 #dmgHome .hh-tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-#dmgHome .hh-tile{border:0;border-radius:24px;padding:22px 12px 18px;text-align:center;background:linear-gradient(180deg,#eaf6ec,#e6f0fa);color:#1a1a1a;font:600 16px system-ui,Arial,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;min-height:118px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+#dmgHome .hh-tile{border:0;border-radius:24px;padding:22px 12px 18px;text-align:center;background:var(--h-tile,linear-gradient(180deg,#eaf6ec,#e6f0fa));color:var(--h-fg,#1a1a1a);font:600 16px system-ui,Arial,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;min-height:118px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
 #dmgHome .hh-tile i{font-style:normal;width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:26px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
-#dmgHome .hh-foot{margin-top:26px;text-align:center;color:#8a8f8c;font-size:12px}
+#dmgHome .hh-foot{margin-top:26px;text-align:center;color:var(--h-sub,#8a8f8c);font-size:12px}
+#dmgHome .hh-icons{display:flex;gap:10px;flex:none}
 /* About the author sheet */
 #dmgAbout{position:fixed;inset:0;z-index:2147480000;display:none;overflow-y:auto;background:rgba(10,18,14,.55);-webkit-overflow-scrolling:touch}
 #dmgAbout.on{display:block}
@@ -3673,6 +3674,24 @@ html.dmg-dock-empty #dahmieBottomDock,html.dmg-dock-empty #dmgDockHandle{display
 #aboutAuthor{display:none!important}
 /* Home button inside CBT mode */
 #dmgHomeBtnSetup,#dmgHomeBtnResult{display:inline-flex;align-items:center;gap:6px;border-radius:14px;border:1.5px solid #68e0bd;background:rgba(104,224,189,.14);color:inherit;font:700 14px system-ui,Arial,sans-serif;padding:9px 14px;margin:0 8px 8px 0;cursor:pointer}
+
+/* each theme gets its own home colours (the global theme filter would otherwise flip the light page) */
+#dmgHome,#dmgAbout,#dmgProg,#dmgThemeSheet{filter:none!important}
+html[data-dtheme="dark"] #dmgHome{--h-bg:#0e1526;--h-fg:#f2f5ff;--h-sub:#a8b6d1;--h-icbg:#16203a;--h-icbd:#2a3a5e;--h-cbtbg:#2a2216;--h-cbtbd:#5a4522;--h-cbtfg:#ffbf6b;--h-cbtsub:#cdb894;--h-stbg:#12281d;--h-stbd:#27503a;--h-stfg:#7be0a4;--h-stsub:#a7c9b4;--h-tile:linear-gradient(180deg,#16263a,#142033)}
+html[data-dtheme="tungsten"] #dmgHome{--h-bg:#fff4e2;--h-fg:#3b2410;--h-sub:#80684f;--h-icbg:#fffaf0;--h-icbd:#ecd3a8;--h-cbtbg:#ffe6bf;--h-cbtbd:#efc98a;--h-cbtfg:#6a3a08;--h-cbtsub:#7d6240;--h-stbg:#f6e8c6;--h-stbd:#e2cf9c;--h-stfg:#5c4a12;--h-stsub:#7a6a3c;--h-tile:linear-gradient(180deg,#ffeccb,#fbe0b0)}
+html[data-dtheme="mercury"] #dmgHome{--h-bg:#edf0f3;--h-fg:#1c2630;--h-sub:#5d6b78;--h-icbg:#f8fafc;--h-icbd:#cdd5dd;--h-cbtbg:#e3e8ee;--h-cbtbd:#c5cfd9;--h-cbtfg:#2b3a49;--h-cbtsub:#566574;--h-stbg:#dde6e8;--h-stbd:#bccbd0;--h-stfg:#1f4a52;--h-stsub:#50686d;--h-tile:linear-gradient(180deg,#e6ecf1,#dbe3ea)}
+#dmgThemeSheet{position:fixed;inset:0;z-index:2147481000;display:none;background:rgba(10,18,14,.55);overflow-y:auto}
+#dmgThemeSheet.on{display:block}
+#dmgThemeSheet .ts{box-sizing:border-box;max-width:560px;margin:0 auto;min-height:100%;background:#fff;color:#16312a;padding:16px 18px 60px;font-family:system-ui,-apple-system,Arial,sans-serif}
+#dmgThemeSheet .tstop{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#dmgThemeSheet h2{margin:0;font-size:21px;color:#0f4d3f}
+#dmgThemeSheet .tsx{border:0;border-radius:14px;background:#0f4d3f;color:#fff;font:700 14px system-ui;padding:9px 16px;cursor:pointer}
+#dmgThemeSheet .tso{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;text-align:left;border:1.5px solid #d6e3dc;background:#fff;border-radius:16px;padding:14px;margin:10px 0;cursor:pointer;font:inherit;color:inherit}
+#dmgThemeSheet .tso.on{border-color:#1f9d4d;background:#eaf6ee}
+#dmgThemeSheet .tso i{font-style:normal;font-size:26px;width:36px;text-align:center}
+#dmgThemeSheet .tso b{display:block;font-size:16px}
+#dmgThemeSheet .tso span{display:block;font-size:13px;color:#587066;margin-top:2px}
+#dmgThemeSheet .tso em{margin-left:auto;color:#1f9d4d;font-style:normal;font-weight:800;font-size:18px}
 </style>
 <script id="dmg-home">
 (function(){
@@ -3688,7 +3707,7 @@ html.dmg-dock-empty #dahmieBottomDock,html.dmg-dock-empty #dmgDockHandle{display
  function build(){
   if($('dmgHome'))return;
   var h=document.createElement('section');h.id='dmgHome';
-  h.innerHTML='<div class="hh"><div class="hh-top"><div><div class="hh-hello">Hello 👋</div><div class="hh-sub">Welcome to Dahmie’s JUPEB CBT</div></div><button type="button" class="hh-ic" id="dmgHomeAbout" aria-label="About the author" title="About the author">👑</button></div>'
+  h.innerHTML='<div class="hh"><div class="hh-top"><div><div class="hh-hello">Hello 👋</div><div class="hh-sub">Welcome to Dahmie’s JUPEB CBT</div></div><div class="hh-icons"><button type="button" class="hh-ic" id="dmgHomeTheme" aria-label="Theme" title="Theme">🎨</button><button type="button" class="hh-ic" id="dmgHomeAbout" aria-label="About the author" title="About the author">👑</button></div></div>'
   +'<h3>Choose a mode</h3>'
   +'<button type="button" class="hh-card hh-cbt" id="dmgHomeCbt"><div class="hh-ill">🖥️</div><div><b>CBT MODE</b><span>Practise JUPEB past questions in a real computer-based test.</span></div></button>'
   +'<button type="button" class="hh-card hh-study" id="dmgHomeStudy"><div class="hh-ill">📚</div><div><b>STUDY CENTER</b><span>Lesson notes, worked examples and diagrams for every topic.</span></div></button>'
@@ -3700,6 +3719,7 @@ html.dmg-dock-empty #dahmieBottomDock,html.dmg-dock-empty #dmgDockHandle{display
   $('dmgHomeProg').onclick=function(){if(window.dmgOpenProgress)window.dmgOpenProgress();};
   $('dmgHomeDict').onclick=function(){var f=$('dmgDictFab');if(f)f.click();};
   $('dmgHomeAbout').onclick=function(){openAbout();};
+  $('dmgHomeTheme').onclick=function(){openTheme();};
  }
  /* ---------- About the author sheet (holds the old landing text) ---------- */
  function buildAbout(){
@@ -3715,6 +3735,19 @@ html.dmg-dock-empty #dahmieBottomDock,html.dmg-dock-empty #dmgDockHandle{display
   ab.querySelector('#dmgAboutX').onclick=close;ab.querySelector('#dmgAboutGo').onclick=close;
  }
  function openAbout(){buildAbout();var sh=$('dmgAbout');if(sh){sh.classList.add('on');sh.scrollTop=0;}}
+  /* ---------- Theme picker (re-uses the app's own theme buttons) ---------- */
+  function openTheme(){
+   var box=$('themeMenu');if(!box||!box.children.length){toast('Themes are not ready yet. Try again in a moment.');return;}
+   var sh=$('dmgThemeSheet');
+   if(!sh){sh=document.createElement('div');sh.id='dmgThemeSheet';document.body.appendChild(sh);}
+   var src=[].slice.call(box.children),h='<div class="ts"><div class="tstop"><h2>Choose a theme</h2><button type="button" class="tsx" id="dmgThemeX">Close</button></div>';
+   src.forEach(function(b,i){var ic=b.querySelector('.dtm-i'),nm=b.querySelector('.dtm-t b'),ds=b.querySelector('.dtm-t span');
+    h+='<button type="button" class="tso'+(b.classList.contains('on')?' on':'')+'" data-i="'+i+'"><i>'+(ic?ic.textContent:'🎨')+'</i><div><b>'+(nm?nm.textContent:'Theme')+'</b><span>'+(ds?ds.textContent:'')+'</span></div>'+(b.classList.contains('on')?'<em>✓</em>':'')+'</button>';});
+   sh.innerHTML=h+'<p style="font-size:12.5px;color:#6a8077;margin-top:14px">The theme is remembered on this phone and also changes the CBT and the Study Centre.</p></div>';
+   sh.classList.add('on');sh.scrollTop=0;
+   sh.querySelector('#dmgThemeX').onclick=function(){sh.classList.remove('on');};
+   [].forEach.call(sh.querySelectorAll('.tso'),function(btn){btn.onclick=function(){var orig=src[+btn.getAttribute('data-i')];if(orig)orig.click();sh.classList.remove('on');};});
+  }
  /* ---------- Home buttons inside CBT mode ---------- */
  function goHome(){
   if(vis('exam')){toast('Finish or quit the test first, then you can go Home.');return;}
