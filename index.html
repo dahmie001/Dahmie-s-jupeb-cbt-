@@ -259,7 +259,8 @@ if(document.readyState==='complete'||document.readyState==='interactive')done();
 #questionStep select option { background:#111827 !important; color:#fff !important; }
 #questionStep .cbt-hint { background:#202d49 !important; border-color:#68e0bd88 !important; color:#d9fff4 !important; }
 #questionStep button { color:#fff !important; }
-</style>\n</head><body>
+</style>
+</head><body>
 
 <!-- DAHMIE JUPEB CBT V5 startup screen -->
 <div id="dahmieSplash" aria-label="DAHMIE JUPEB CBT">
@@ -2144,7 +2145,9 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
   if(dock.children.length)document.body.appendChild(dock);
   const sync=()=>{
    const exam=['exam','sources','year2022sources'].some(id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')});
-   if(dict)dict.style.setProperty('display',exam?'none':'flex','important');
+   const cbtMode=['setup','exam','sources','year2022sources','result','review','searchCentre'].some(id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden')&&e.style.display!=='none'});
+   if(dict)dict.style.setProperty('display',cbtMode?'none':'flex','important');
+   if(study)study.style.setProperty('display',cbtMode?'none':'flex','important');
    if(back)back.style.setProperty('display',back.classList.contains('on')?'flex':'none','important');
    /* Calculator: only in CBT mode (exam, essay/practical sources, 2022 paper) or inside the Study Centre */
    const sp=document.getElementById('studyPanel');
@@ -3627,56 +3630,122 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
 })();
 </script>
 
-<!-- DAHMIE: About the Author is tucked behind a button -->
-<style id="dmg-author-css">
-#dmgAuthorBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1.5px solid #68e0bd;background:rgba(104,224,189,.12);color:inherit;font:800 15px system-ui,Arial,sans-serif;cursor:pointer}
-#dmgAuthorBtn span{font-weight:600;opacity:.8}
-#dmgAuthorBox{border:1px solid rgba(104,224,189,.35);border-radius:14px;padding:12px 12px 2px;margin:0 0 14px;background:rgba(104,224,189,.06)}
-#dmgAuthorBox[hidden]{display:none}
-#dmgWelcomeH{margin:2px 0 8px;font-size:19px}
+<!-- DAHMIE: Home page (CBT MODE / STUDY CENTER), mode rules, and About the author behind an icon -->
+<style id="dmg-home-css">
+#dmgHome{position:fixed;inset:0;z-index:2147470000;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;color:#1a1a1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+html.dmg-m-home #dmgHome{display:block}
+#dmgHome .hh{box-sizing:border-box;max-width:560px;margin:0 auto;padding:max(26px,env(safe-area-inset-top)) 20px 40px}
+#dmgHome .hh-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+#dmgHome .hh-hello{font-size:34px;font-weight:800;letter-spacing:-.5px}
+#dmgHome .hh-sub{margin-top:2px;color:#6b6f6c;font-size:14px}
+#dmgHome .hh-ic{width:58px;height:58px;border-radius:50%;border:1.5px solid #e5cfcb;background:#fff;color:#b4170a;font-size:26px;display:grid;place-items:center;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}
+#dmgHome h3{font-size:20px;font-weight:700;margin:26px 0 12px}
+#dmgHome .hh-card{display:flex;align-items:center;gap:16px;width:100%;box-sizing:border-box;text-align:left;border-radius:20px;padding:18px 16px;margin:0 0 14px;border:1.5px solid;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
+#dmgHome .hh-card:active{transform:scale(.985)}
+#dmgHome .hh-ill{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;font-size:38px;flex:none}
+#dmgHome .hh-card b{display:block;font-size:21px;letter-spacing:.3px}
+#dmgHome .hh-card span{display:block;margin-top:5px;font-size:14px;line-height:1.4}
+#dmgHome .hh-cbt{background:#fbf4ec;border-color:#f1e0c4;color:#6a3a08}
+#dmgHome .hh-cbt .hh-ill{background:#ff8a0b}
+#dmgHome .hh-cbt span{color:#6c5a46}
+#dmgHome .hh-study{background:#e8f4ea;border-color:#cfe6d3;color:#0d5a2b}
+#dmgHome .hh-study .hh-ill{background:#1f9d4d}
+#dmgHome .hh-study span{color:#4d6554}
+#dmgHome .hh-tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#dmgHome .hh-tile{border:0;border-radius:24px;padding:22px 12px 18px;text-align:center;background:linear-gradient(180deg,#eaf6ec,#e6f0fa);color:#1a1a1a;font:600 16px system-ui,Arial,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;min-height:118px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+#dmgHome .hh-tile i{font-style:normal;width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:26px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#dmgHome .hh-foot{margin-top:26px;text-align:center;color:#8a8f8c;font-size:12px}
+/* About the author sheet */
+#dmgAbout{position:fixed;inset:0;z-index:2147480000;display:none;overflow-y:auto;background:rgba(10,18,14,.55);-webkit-overflow-scrolling:touch}
+#dmgAbout.on{display:block}
+#dmgAbout .ab{box-sizing:border-box;max-width:560px;margin:0 auto;min-height:100%;background:#fff;color:#16312a;padding:16px 18px 90px;font-size:15.5px;line-height:1.55}
+#dmgAbout .abtop{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;padding:6px 0 10px;z-index:2}
+#dmgAbout .abtop h2{margin:0;font-size:21px;color:#0f4d3f}
+#dmgAbout .abx{border:0;border-radius:14px;background:#0f4d3f;color:#fff;font:700 14px system-ui;padding:9px 16px;cursor:pointer}
+#dmgAbout .muted{color:#587066}
+#dmgAbout h2{color:#0f4d3f}
+#dmgAboutBody h2{display:none}
+#dmgAbout .abgo{display:block;width:100%;margin-top:20px;padding:14px;border:0;border-radius:14px;background:#0f4d3f;color:#fff;font:800 16px system-ui;cursor:pointer}
+/* mode rules: no floating icon bar on the home page */
+html.dmg-m-home #dahmieBottomDock,html.dmg-m-home #dmgDockHandle,html.dmg-m-home #calcFab{display:none!important}
+/* the old landing card is replaced by the home page */
+#aboutAuthor{display:none!important}
+/* Home button inside CBT mode */
+#dmgHomeBtnSetup,#dmgHomeBtnResult{display:inline-flex;align-items:center;gap:6px;border-radius:14px;border:1.5px solid #68e0bd;background:rgba(104,224,189,.14);color:inherit;font:700 14px system-ui,Arial,sans-serif;padding:9px 14px;margin:0 8px 8px 0;cursor:pointer}
 </style>
-<script id="dmg-author">
+<script id="dmg-home">
 (function(){
- function fix(){
-  var card=document.getElementById('aboutAuthor');if(!card||card.getAttribute('data-dmg-author'))return;
-  var head=card.firstElementChild;
-  if(!head||!head.querySelector('img'))return;
-  card.setAttribute('data-dmg-author','1');
-  var box=document.createElement('div');box.id='dmgAuthorBox';box.hidden=true;
-  var moved=[head];
-  [].forEach.call(card.querySelectorAll(':scope > p'),function(p){
-   var t=(p.textContent||'').trim();
-   if(/^Hi, I.m Dahmie/i.test(t)||/^If you enjoy it/i.test(t))moved.push(p);
-  });
-  var btn=document.createElement('button');btn.type='button';btn.id='dmgAuthorBtn';btn.setAttribute('aria-expanded','false');
-  btn.innerHTML='👑 About the author <span>▾</span>';
-  btn.onclick=function(){var open=box.hidden;box.hidden=!open;btn.setAttribute('aria-expanded',String(open));btn.lastChild.textContent=open?'▴':'▾';if(open){try{box.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}}};
-  var h=document.createElement('h2');h.id='dmgWelcomeH';h.textContent='Before you start';
-  card.insertBefore(btn,card.firstChild);card.insertBefore(box,btn.nextSibling);card.insertBefore(h,box.nextSibling);
-  moved.forEach(function(el){box.appendChild(el);});
+ var SEEN='dmgAboutSeen',CBT_IDS=['setup','exam','sources','year2022sources','result','review','searchCentre'];
+ function $(id){return document.getElementById(id);}
+ function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+ function vis(id){var e=$(id);return !!(e&&!e.classList.contains('hidden')&&e.style.display!=='none');}
+ function mode(){if(vis('studyPanel'))return 'study';if(CBT_IDS.some(vis))return 'cbt';return 'home';}
+ var toastEl=null,toastT=null;
+ function toast(m){try{if(!toastEl){toastEl=document.createElement('div');toastEl.id='dmgToast';}toastEl.textContent=m;if(!toastEl.parentNode)document.body.appendChild(toastEl);clearTimeout(toastT);toastT=setTimeout(function(){if(toastEl&&toastEl.parentNode)toastEl.parentNode.removeChild(toastEl);},2600);}catch(e){}}
+ /* ---------- build the home page ---------- */
+ function build(){
+  if($('dmgHome'))return;
+  var h=document.createElement('section');h.id='dmgHome';
+  h.innerHTML='<div class="hh"><div class="hh-top"><div><div class="hh-hello">Hello 👋</div><div class="hh-sub">Welcome to Dahmie’s JUPEB CBT</div></div><button type="button" class="hh-ic" id="dmgHomeAbout" aria-label="About the author" title="About the author">👑</button></div>'
+  +'<h3>Choose a mode</h3>'
+  +'<button type="button" class="hh-card hh-cbt" id="dmgHomeCbt"><div class="hh-ill">🖥️</div><div><b>CBT MODE</b><span>Practise JUPEB past questions in a real computer-based test.</span></div></button>'
+  +'<button type="button" class="hh-card hh-study" id="dmgHomeStudy"><div class="hh-ill">📚</div><div><b>STUDY CENTER</b><span>Lesson notes, worked examples and diagrams for every topic.</span></div></button>'
+  +'<h3>Quick links</h3><div class="hh-tiles"><button type="button" class="hh-tile" id="dmgHomeProg"><i>📈</i>My progress</button><button type="button" class="hh-tile" id="dmgHomeDict"><i>📖</i>Dictionary</button></div>'
+  +'<div class="hh-foot">Free to use · built by the Creator</div></div>';
+  document.body.appendChild(h);
+  $('dmgHomeCbt').onclick=function(){try{window.continueToCbtHome();}catch(e){}sync();};
+  $('dmgHomeStudy').onclick=function(){try{window.toggleStudyCentre();}catch(e){}setTimeout(sync,60);};
+  $('dmgHomeProg').onclick=function(){if(window.dmgOpenProgress)window.dmgOpenProgress();};
+  $('dmgHomeDict').onclick=function(){var f=$('dmgDictFab');if(f)f.click();};
+  $('dmgHomeAbout').onclick=function(){openAbout();};
  }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();
-})();
-</script>
-
-<!-- DAHMIE: Study Centre + Dictionary buttons under "Continue to CBT" -->
-<style id="dmg-introtools-css">
-#dmgIntroTools{display:flex;gap:10px;margin-top:12px}
-#dmgIntroTools button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:13px 10px;border-radius:14px;border:1.5px solid #68e0bd;background:rgba(104,224,189,.14);color:inherit;font:800 15px system-ui,Arial,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#dmgIntroTools button:active{background:rgba(104,224,189,.3)}
-</style>
-<script id="dmg-introtools">
-(function(){
- function fix(){
-  var go=document.getElementById('continueToCbtBtn');if(!go||document.getElementById('dmgIntroTools'))return;
-  var row=document.createElement('div');row.id='dmgIntroTools';
-  var s=document.createElement('button');s.type='button';s.id='dmgIntroStudy';s.innerHTML='📚 Study Centre';
-  s.onclick=function(){try{window.toggleStudyCentre();}catch(e){}};
-  var d=document.createElement('button');d.type='button';d.id='dmgIntroDict';d.innerHTML='📖 Dictionary';
-  d.onclick=function(){var f=document.getElementById('dmgDictFab');if(f)f.click();};
-  row.appendChild(s);row.appendChild(d);
-  go.parentNode.insertBefore(row,go.nextSibling);
+ /* ---------- About the author sheet (holds the old landing text) ---------- */
+ function buildAbout(){
+  if($('dmgAbout'))return;
+  var card=$('aboutAuthor');if(!card)return;
+  var sh=document.createElement('div');sh.id='dmgAbout';
+  var ab=document.createElement('div');ab.className='ab';
+  ab.innerHTML='<div class="abtop"><h2>About the author</h2><button type="button" class="abx" id="dmgAboutX">Close</button></div><div id="dmgAboutBody"></div><button type="button" class="abgo" id="dmgAboutGo">Got it</button>';
+  sh.appendChild(ab);document.body.appendChild(sh);
+  var body=ab.querySelector('#dmgAboutBody');
+  [].slice.call(card.children).forEach(function(c){if(c.id!=='continueToCbtBtn'&&c.id!=='dmgAuthorBtn')body.appendChild(c);});
+  var close=function(){sh.classList.remove('on');lsSet(SEEN,'1');};
+  ab.querySelector('#dmgAboutX').onclick=close;ab.querySelector('#dmgAboutGo').onclick=close;
  }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();
+ function openAbout(){buildAbout();var sh=$('dmgAbout');if(sh){sh.classList.add('on');sh.scrollTop=0;}}
+ /* ---------- Home buttons inside CBT mode ---------- */
+ function goHome(){
+  if(vis('exam')){toast('Finish or quit the test first, then you can go Home.');return;}
+  ['setup','result','review','sources','year2022sources','searchCentre'].forEach(function(id){var e=$(id);if(e)e.classList.add('hidden');});
+  var sub=$('subjectStep'),q=$('questionStep');if(sub)sub.classList.remove('hidden');if(q)q.classList.add('hidden');
+  window.scrollTo(0,0);sync();
+ }
+ window.dmgGoHome=goHome;
+ function addHomeBtns(){
+  var s=$('setup');if(s&&!$('dmgHomeBtnSetup')){var b=document.createElement('button');b.type='button';b.id='dmgHomeBtnSetup';b.textContent='🏠 Home';b.onclick=goHome;s.insertBefore(b,s.firstChild);}
+  var r=$('result');if(r&&!$('dmgHomeBtnResult')){var anchor=[].slice.call(r.querySelectorAll('button')).filter(function(x){return /another year/i.test(x.textContent);})[0];
+   if(anchor&&anchor.parentNode){var b2=document.createElement('button');b2.type='button';b2.id='dmgHomeBtnResult';b2.textContent='🏠 Home';b2.onclick=goHome;anchor.parentNode.insertBefore(b2,anchor.nextSibling);}}
+ }
+ /* ---------- mode manager ---------- */
+ var last='';
+ function sync(){
+  var m=mode(),de=document.documentElement;
+  if(m!==last){['home','cbt','study'].forEach(function(k){de.classList.toggle('dmg-m-'+k,k===m);});last=m;}
+  addHomeBtns();
+  /* CBT mode: Study + Dictionary are not available (hide straight away; the icon bar re-shows them later when you leave) */
+  if(m==='cbt'){[].forEach.call(document.querySelectorAll('#dahmieBottomDock .dock-item'),function(el){if(/Dictionary|Study/.test(el.textContent))el.style.setProperty('display','none','important');});}
+  /* first visit on this phone: show the author page once, after the number/guide screens are done */
+  if(m==='home'&&lsGet(SEEN)!=='1'&&!document.querySelector('#v5Gate,#dmgReg,#dahmieGuide,#dahmieSplash,#dahmieSplash2')){
+   var sh=$('dmgAbout');if(!sh||!sh.classList.contains('on'))openAbout();
+  }
+ }
+ window.dmgSyncMode=sync;
+ function init(){
+  build();buildAbout();sync();
+  setInterval(sync,300);
+  try{new MutationObserver(function(){sync();}).observe(document.body,{attributes:true,attributeFilter:['class'],subtree:true});}catch(e){}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
