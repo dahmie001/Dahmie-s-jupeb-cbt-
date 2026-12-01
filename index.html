@@ -3785,3 +3785,371 @@ html[data-dtheme="mercury"] #dmgHome{--h-bg:#edf0f3;--h-fg:#1c2630;--h-sub:#5d6b
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+<script id="dahmie-challenge">
+(function(){
+'use strict';
+/* ===== DAHMIE JUPEB CBT - Weekly Challenge ===== */
+var CFG=window.DMG_CHAL_CONFIG||{mode:'firebase',firebase:{apiKey:"AIzaSyAVQ1tWxRctRLcmuwF0Hze8opH3AsSHtMs",authDomain:"dahmies-jupeb-cbt.firebaseapp.com",projectId:"dahmies-jupeb-cbt",storageBucket:"dahmies-jupeb-cbt.firebasestorage.app",messagingSenderId:"152092688230",appId:"1:152092688230:web:38ce90b84e69e6d74792a7"}};
+var skew=0;
+var PER=10,MINUTES=30,TZ=1,BOARD_N=20,CACHE_MS=180000;
+var TRACKS={bio:{name:'Biology track',subs:['Physics','Chemistry','Biology']},math:{name:'Maths track',subs:['Physics','Chemistry','Mathematics']}};
+var BOARDS=[{id:'phy',label:'Physics',sub:'Physics'},{id:'chem',label:'Chemistry',sub:'Chemistry'},{id:'bio',label:'Biology',sub:'Biology'},{id:'math',label:'Maths',sub:'Mathematics'},{id:'tbio',label:'Biology track',track:'bio'},{id:'tmath',label:'Maths track',track:'math'}];
+function now(){return window.__dmgNow?window.__dmgNow():Date.now()+skew;}
+function syncClock(){if(location.protocol.indexOf('http')!==0)return Promise.resolve();var t0=Date.now();return fetch(location.pathname,{method:'HEAD',cache:'no-store'}).then(function(r){var d=r.headers.get('date');if(d)skew=Date.parse(d)-(t0+Date.now())/2;}).catch(function(){});}
+function E(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function btn(l,c,f){var b=E('button',c,l);b.type='button';b.onclick=f;return b;}
+function $(id){return document.getElementById(id);}
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
+/* ---------- week maths (Monday 00:00, Nigeria time) ---------- */
+var MON0=Date.UTC(1970,0,5);
+function weekOf(t){return Math.floor((t+TZ*3600000-MON0)/604800000);}
+function weekStart(w){return MON0+w*604800000-TZ*3600000;}
+var DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MONS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtD(t){var d=new Date(t+TZ*3600000);return DAYS[d.getUTCDay()]+' '+d.getUTCDate()+' '+MONS[d.getUTCMonth()];}
+function weekLabel(w){return fmtD(weekStart(w))+' - '+fmtD(weekStart(w+1)-1);}
+function mmss(s){s=Math.max(0,Math.round(s));var m=Math.floor(s/60),x=s%60;return m+':'+(x<10?'0':'')+x;}
+/* ---------- seeded picking: same questions for everyone ---------- */
+function xmur3(s){for(var i=0,h=1779033703^s.length;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19;}return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return h>>>0;};}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function rngFor(s){return mulberry32(xmur3(s)());}
+function pool(sub){
+ var seen={},out=[];
+ (typeof BANK!=='undefined'?BANK:[]).forEach(function(q){
+  if(q.subject!==sub||q.keyStatus!=='verified'||!Number.isInteger(q.answer)||q.svg)return;
+  if(!Array.isArray(q.options)||q.options.length<2||q.answer<0||q.answer>=q.options.length)return;
+  var k=q.year+'|'+q.subject+'|'+q.number;if(seen[k])return;seen[k]=1;out.push({k:k,q:q});
+ });
+ out.sort(function(a,b){return a.k<b.k?-1:a.k>b.k?1:0;});
+ return out;
+}
+function questionsFor(week,track){
+ var list=[];
+ TRACKS[track].subs.forEach(function(sub){
+  var p=pool(sub),r=rngFor('dmgchal|'+week+'|'+sub);
+  for(var i=p.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=p[i];p[i]=p[j];p[j]=t;}
+  p.slice(0,PER).forEach(function(x){list.push({sub:sub,q:x.q});});
+ });
+ return list;
+}
+function scoreOf(list,answers){
+ var sp={},total=0;
+ list.forEach(function(x,i){if(!(x.sub in sp))sp[x.sub]=0;if(answers[i]===x.q.answer){sp[x.sub]++;total++;}});
+ return {sp:sp,total:total};
+}
+/* ---------- pretend backend (for testing, stores in this phone only) ---------- */
+var MK='dmgChalMock_v1';
+function mload(){try{return JSON.parse(lsGet(MK))||{users:{},session:null,attempts:{}};}catch(e){return{users:{},session:null,attempts:{}};}}
+function msave(d){lsSet(MK,JSON.stringify(d));}
+function ph(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h);}
+function rint(r,a,b){return a+Math.floor(r()*(b-a+1));}
+function fakes(week){
+ var r=rngFor('fake'+week),names=['Ada','Tunde','Ngozi','Ibrahim','Chiamaka','Femi','Zainab','Emeka','Sade','Musa','Bola','Kemi'],out=[];
+ names.forEach(function(n,i){var tr=i%2?'math':'bio',sp={Physics:rint(r,3,10),Chemistry:rint(r,3,10)};sp[tr==='bio'?'Biology':'Mathematics']=rint(r,3,10);
+  out.push({uid:'demo'+i,nick:n+' (demo)',track:tr,sp:sp,total:sp.Physics+sp.Chemistry+(sp.Biology||sp.Mathematics),timeSec:rint(r,600,1700)});});
+ return out;
+}
+var Mock={
+ init:function(){return Promise.resolve();},
+ current:function(){var d=mload(),u=d.session&&d.users[d.session];return u?{uid:d.session,email:u.email,nick:u.nick,track:u.track}:null;},
+ signUp:function(email,pw,nick,track){var d=mload();email=email.toLowerCase();
+  for(var k in d.users)if(d.users[k].email===email)return Promise.reject(new Error('An account already exists with this email. Sign in instead.'));
+  var uid='u'+Date.now().toString(36)+Math.floor(Math.random()*1e4);d.users[uid]={email:email,pw:ph(pw),nick:nick,track:track};d.session=uid;msave(d);return Promise.resolve(Mock.current());},
+ signIn:function(email,pw){var d=mload();email=email.toLowerCase();
+  for(var k in d.users)if(d.users[k].email===email){if(d.users[k].pw!==ph(pw))break;d.session=k;msave(d);return Promise.resolve(Mock.current());}
+  return Promise.reject(new Error('Email or password is incorrect.'));},
+ signOut:function(){var d=mload();d.session=null;msave(d);return Promise.resolve();},
+ reset:function(email){return Promise.resolve();},
+ getAttempt:function(week){var u=Mock.current();var d=mload();return Promise.resolve((u&&d.attempts[week]&&d.attempts[week][u.uid])||null);},
+ start:function(week,startedAt){var u=Mock.current(),d=mload();d.attempts[week]=d.attempts[week]||{};
+  if(d.attempts[week][u.uid])return Promise.reject(new Error('You already used your attempt for this week.'));
+  d.attempts[week][u.uid]={uid:u.uid,nick:u.nick,track:u.track,week:week,startedAt:startedAt};msave(d);return Promise.resolve();},
+ finish:function(week,data){var u=Mock.current(),d=mload(),a=d.attempts[week]&&d.attempts[week][u.uid];
+  if(!a||a.finishedAt)return Promise.reject(new Error('This attempt is already closed.'));
+  for(var k in data)a[k]=data[k];msave(d);return Promise.resolve(a);},
+ board:function(week,id){var d=mload(),all=fakes(week),b=BOARDS.filter(function(x){return x.id===id;})[0];
+  var mine=d.attempts[week]||{};for(var k in mine)if(mine[k].finishedAt)all.push(mine[k]);
+  var rows=all.filter(function(a){return b.track?a.track===b.track:(b.sub in a.sp);}).map(function(a){return{nick:a.nick,score:b.track?a.total:a.sp[b.sub],max:b.track?3*PER:PER,time:a.timeSec};});
+  rows.sort(function(x,y){return y.score-x.score||x.time-y.time;});return Promise.resolve(rows.slice(0,BOARD_N));}
+};
+
+/* ---------- real backend: Firebase (loaded only when the Challenge is opened) ---------- */
+var SK={Physics:'sPhy',Chemistry:'sChem',Biology:'sBio',Mathematics:'sMath'};
+var FB=(function(){
+ var BASE='https://www.gstatic.com/firebasejs/12.1.0/',M=null,db=null,auth=null,user=null,ready=null;
+ function fe(e){var c=(e&&e.code)||'',m={'auth/invalid-email':'Enter a valid email address.','auth/missing-password':'Enter your password.','auth/weak-password':'Password must be at least 6 characters.','auth/email-already-in-use':'An account already exists with this email. Sign in instead.','auth/invalid-credential':'Email or password is incorrect.','auth/user-not-found':'No account was found for this email.','auth/wrong-password':'Email or password is incorrect.','auth/too-many-requests':'Too many attempts. Wait a little and try again.','auth/network-request-failed':'Network error. Check your internet and try again.','permission-denied':'Not allowed. You may have already used this week\u2019s attempt, or the week changed. Close and reopen the Challenge.','unavailable':'No internet connection. Try again.','auth/operation-not-allowed':'Email sign-in is not enabled in Firebase.','auth/unauthorized-domain':'This web address is not allowed in Firebase yet.'};
+  return new Error(m[c]||(e&&e.message?String(e.message).replace(/^Firebase:\s*/,''):'Something went wrong.'));}
+ function profile(){
+  var u=auth.currentUser;if(!u){user=null;return Promise.resolve(null);}
+  return M.fs.getDoc(M.fs.doc(db,'users',u.uid)).then(function(s){user=s.exists()?{uid:u.uid,email:u.email,nick:s.data().nick,track:s.data().track}:null;return user;});
+ }
+ function load(){
+  if(ready)return ready;
+  var p=Promise.all([import(BASE+'firebase-app.js'),import(BASE+'firebase-auth.js'),import(BASE+'firebase-firestore.js')]).then(function(a){
+   M={app:a[0],auth:a[1],fs:a[2]};var app=M.app.initializeApp(CFG.firebase);auth=M.auth.getAuth(app);db=M.fs.getFirestore(app);
+   return auth.authStateReady?auth.authStateReady():null;}).then(profile);
+  ready=p;p.catch(function(){ready=null;});return p;
+ }
+ function aid(week){return week+'_'+user.uid;}
+ function rkOf(week,track,sp,total,t){
+  var base=week*1000000,tt=9999-t,o={rk_phy:base+sp.Physics*10000+tt,rk_chem:base+sp.Chemistry*10000+tt};
+  if(track==='bio'){o.rk_bio=base+sp.Biology*10000+tt;o.rk_tbio=base+total*10000+tt;}
+  else{o.rk_math=base+sp.Mathematics*10000+tt;o.rk_tmath=base+total*10000+tt;}
+  return o;
+ }
+ function ms(t){return t&&t.toMillis?t.toMillis():null;}
+ return {
+  init:function(){return load().catch(function(e){throw new Error('Could not load. Check your internet and try again.');});},
+  current:function(){return user;},
+  signUp:function(email,pw,nick,track){return load().then(function(){return M.auth.createUserWithEmailAndPassword(auth,email,pw);}).then(function(c){
+    return M.fs.setDoc(M.fs.doc(db,'users',c.user.uid),{nick:nick,track:track}).then(function(){user={uid:c.user.uid,email:email,nick:nick,track:track};return user;},function(err){return c.user.delete().catch(function(){}).then(function(){throw err;});});
+   }).catch(function(e){throw fe(e);});},
+  signIn:function(email,pw){return load().then(function(){return M.auth.signInWithEmailAndPassword(auth,email,pw);}).then(profile).then(function(u){
+    if(!u)return M.auth.signOut(auth).then(function(){throw new Error('This account has no Challenge profile. Create a new account.');});return u;}).catch(function(e){throw e&&e.code?fe(e):e;});},
+  signOut:function(){user=null;return auth?M.auth.signOut(auth):Promise.resolve();},
+  reset:function(email){return load().then(function(){return M.auth.sendPasswordResetEmail(auth,email);}).catch(function(e){throw fe(e);});},
+  getAttempt:function(week){return M.fs.getDoc(M.fs.doc(db,'attempts',aid(week))).then(function(s){
+    if(!s.exists())return null;var d=s.data(),sp={};for(var k in SK)if(SK[k] in d)sp[k]=d[SK[k]];
+    return {startedAt:ms(d.startedAt),finishedAt:ms(d.finishedAt),total:d.total,sp:sp,timeSec:d.timeSec,answers:d.answers,track:d.track};}).catch(function(e){throw fe(e);});},
+  start:function(week){var u=user,ref=M.fs.doc(db,'attempts',aid(week));
+   return M.fs.setDoc(ref,{uid:u.uid,week:week,nick:u.nick,track:u.track,startedAt:M.fs.serverTimestamp()}).then(function(){return M.fs.getDoc(ref);}).then(function(s){return ms(s.data().startedAt);}).catch(function(e){throw fe(e);});},
+  finish:function(week,data){var u=user,o={finishedAt:M.fs.serverTimestamp(),total:data.total,timeSec:Math.max(1,Math.min(1800,data.timeSec)),answers:data.answers};
+   for(var k in SK)if(k in data.sp)o[SK[k]]=data.sp[k];
+   var r=rkOf(week,u.track,data.sp,data.total,o.timeSec);for(var x in r)o[x]=r[x];
+   return M.fs.updateDoc(M.fs.doc(db,'attempts',aid(week)),o).catch(function(e){throw fe(e);});},
+  board:function(week,id){
+   var b=BOARDS.filter(function(x){return x.id===id;})[0],f='rk_'+id,base=week*1000000;
+   var q=M.fs.query(M.fs.collection(db,'attempts'),M.fs.where(f,'>=',base),M.fs.where(f,'<',base+1000000),M.fs.orderBy(f,'desc'),M.fs.limit(BOARD_N));
+   return M.fs.getDocs(q).then(function(s){var rows=[];s.forEach(function(d){var x=d.data();rows.push({nick:x.nick,score:b.track?x.total:x[SK[b.sub]],max:b.track?3*PER:PER,time:x.timeSec});});return rows;}).catch(function(e){throw fe(e);});}
+ };
+})();
+var DB=CFG.mode==='firebase'?FB:Mock;
+/* ---------- state ---------- */
+var S={screen:'auth',authTab:'in',user:null,week:0,attempt:null,list:[],answers:[],idx:0,startedAt:0,boardId:'phy',cache:{},tick:null,msg:'',busy:false,result:null,review:null};
+var root=null;
+function css(){
+ if($('dmgChalCss'))return;var s=E('style');s.id='dmgChalCss';
+ s.textContent='#dmgChal{position:fixed;inset:0;z-index:2147483000;display:none;background:rgba(5,10,20,.72);overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:system-ui,-apple-system,Arial,sans-serif;filter:none!important}'
+ +'#dmgChal.on{display:block}#dmgChal .cw{box-sizing:border-box;max-width:560px;margin:0 auto;min-height:100%;background:#f7f9f6;color:#16312a;padding:14px 14px 90px}'
+ +'#dmgChal .top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;background:#f7f9f6;padding:6px 0 10px;z-index:2}'
+ +'#dmgChal h2{margin:0;font-size:20px;color:#0f4d3f}#dmgChal h3{margin:16px 0 8px;font-size:15px;color:#0f4d3f}'
+ +'#dmgChal .x{border:0;border-radius:14px;background:#0f4d3f;color:#fff;font:700 14px system-ui;padding:9px 16px;cursor:pointer}'
+ +'#dmgChal .box{background:#fff;border:1px solid #d6e3dc;border-radius:14px;padding:14px;margin-bottom:10px}'
+ +'#dmgChal .big{display:block;width:100%;border:0;border-radius:14px;background:#1f9d4d;color:#fff;font:800 16px system-ui;padding:14px;cursor:pointer;margin-top:10px}'
+ +'#dmgChal .big[disabled]{opacity:.5}#dmgChal .alt{display:block;width:100%;border:1px solid #b9cdc3;border-radius:12px;background:#fff;color:#0f4d3f;font:700 14px system-ui;padding:11px;cursor:pointer;margin-top:8px}'
+ +'#dmgChal label{display:block;font-size:13px;color:#486459;margin:12px 0 5px;font-weight:600}'
+ +'#dmgChal input{box-sizing:border-box;width:100%;padding:12px;border-radius:12px;border:1px solid #b9cdc3;font-size:16px;background:#fff;color:#16312a}'
+ +'#dmgChal .tabs{display:flex;gap:8px;margin-bottom:6px}#dmgChal .tabs button,#dmgChal .chips button{flex:1;border:1px solid #b9cdc3;background:#fff;color:#0f4d3f;border-radius:12px;padding:10px 6px;font:700 13.5px system-ui;cursor:pointer}'
+ +'#dmgChal .tabs button.on,#dmgChal .chips button.on{background:#0f4d3f;color:#fff;border-color:#0f4d3f}'
+ +'#dmgChal .chips{display:flex;flex-wrap:wrap;gap:6px}#dmgChal .chips button{flex:none}'
+ +'#dmgChal .msg{min-height:20px;margin-top:10px;font-size:13.5px;color:#a12b1c}#dmgChal .ok{color:#1f7a45}'
+ +'#dmgChal .note{font-size:12.5px;color:#587066;margin-top:12px;line-height:1.45}'
+ +'#dmgChal .tip{background:#fff6dc;border:1px solid #ecd48a;color:#5b4500;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:8px 0}'
+ +'#dmgChal .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #edf2ee}#dmgChal .row:first-child{border-top:0}'
+ +'#dmgChal .rk{width:26px;text-align:center;font-weight:800;color:#0f4d3f}#dmgChal .nm{flex:1;min-width:0;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis}'
+ +'#dmgChal .sc{font-weight:800;font-size:14px}#dmgChal .tm{font-size:12px;color:#587066;min-width:42px;text-align:right}'
+ +'#dmgChal .timer{font:800 18px system-ui;color:#0f4d3f}#dmgChal .timer.low{color:#c0392b}'
+ +'#dmgChal .q{font-size:16.5px;line-height:1.5;margin:8px 0 12px;white-space:pre-wrap}'
+ +'#dmgChal .opt{display:flex;gap:10px;width:100%;text-align:left;border:1.5px solid #d6e3dc;background:#fff;color:#16312a;border-radius:14px;padding:12px;margin:8px 0;font:15px/1.4 system-ui;cursor:pointer}'
+ +'#dmgChal .opt b{min-width:20px;color:#0f4d3f}#dmgChal .opt.sel{border-color:#1f9d4d;background:#eaf6ee}'
+ +'#dmgChal .opt.good{border-color:#1f9d4d;background:#eaf6ee}#dmgChal .opt.bad{border-color:#c0392b;background:#fdecea}'
+ +'#dmgChal .dots{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}#dmgChal .dots button{width:30px;height:30px;border-radius:8px;border:1px solid #b9cdc3;background:#fff;font:700 12px system-ui;color:#0f4d3f;cursor:pointer}'
+ +'#dmgChal .dots button.done{background:#cfe9d8}#dmgChal .dots button.cur{outline:2px solid #0f4d3f}'
+ +'#dmgChal .nav{display:flex;gap:10px;margin-top:12px}#dmgChal .nav button{flex:1}'
+ +'#dmgChal .scorebig{font-size:44px;font-weight:900;color:#0f4d3f;text-align:center;margin:6px 0}'
+ +'#dmgChal .ex{background:#f1f6f3;border-radius:10px;padding:10px;font-size:13.5px;margin-top:6px;color:#34504a;white-space:pre-wrap}'
+ +'#dmgChal .hint{color:#587066;font-size:13px}html.dmg-chal-open #dmgViewBtn{display:none!important}';
+ document.head.appendChild(s);
+}
+function open(){css();if(!root){root=E('div');root.id='dmgChal';document.body.appendChild(root);}root.classList.add('on');document.documentElement.classList.add('dmg-chal-open');root.scrollTop=0;boot();}
+function close(){
+ if(S.screen==='test'&&!confirm('Your clock keeps running while you are away. You can come back and continue until time is up. Leave now?'))return;
+ clearInterval(S.tick);if(root)root.classList.remove('on');document.documentElement.classList.remove('dmg-chal-open');
+}
+function top(title){var t=E('div','top');t.appendChild(E('h2',null,title));t.appendChild(btn('Close','x',close));return t;}
+function wrap(){root.innerHTML='';var w=E('div','cw');root.appendChild(w);return w;}
+function setMsg(m,ok){S.msg=m;var e=root&&root.querySelector('.msg');if(e){e.textContent=m||'';e.className='msg'+(ok?' ok':'');}}
+function boot(){
+ S.screen='loading';render();
+ syncClock().then(function(){return DB.init();}).then(function(){
+  S.week=weekOf(now());S.user=DB.current();
+  if(!S.user){S.screen='auth';render();return;}
+  loadHome();
+ }).catch(function(e){S.screen='error';S.msg=(e&&e.message)||'Could not load.';render();});
+}
+function loadHome(){
+ S.week=weekOf(now());S.screen='loading';render();
+ DB.getAttempt(S.week).then(function(a){
+  S.attempt=a;
+  if(a&&!a.finishedAt){resumeTest(a);return;}
+  S.screen='home';render();loadBoard(S.boardId,false);
+ }).catch(function(e){S.screen='home';S.attempt=null;render();setMsg('Could not load: '+(e&&e.message||e));});
+}
+/* ---------- test ---------- */
+function progKey(){return 'dmgChalProg:'+S.user.uid+':'+S.week;}
+function startTest(){
+ if(S.busy)return;S.busy=true;var t=now();
+ DB.start(S.week,t).then(function(sa){S.busy=false;sa=sa||t;S.attempt={startedAt:sa};beginTest(sa,[]);}).catch(function(e){S.busy=false;S.screen='home';render();setMsg(e&&e.message||'Could not start.');});
+}
+function resumeTest(a){var saved=null;try{saved=JSON.parse(lsGet(progKey()));}catch(e){}beginTest(a.startedAt,(saved&&saved.startedAt===a.startedAt&&saved.answers)||[]);}
+function beginTest(startedAt,answers){
+ S.list=questionsFor(S.week,S.user.track);S.answers=answers.slice();S.startedAt=startedAt;S.idx=0;S.screen='test';
+ if(left()<=0){finish(true);return;}
+ render();clearInterval(S.tick);S.tick=setInterval(tickTimer,500);
+}
+function left(){return MINUTES*60-(now()-S.startedAt)/1000;}
+function tickTimer(){
+ var l=left(),t=root&&root.querySelector('.timer');
+ if(l<=0){finish(true);return;}
+ if(t){t.textContent=mmss(l);t.className='timer'+(l<120?' low':'');}
+}
+function pick(i){S.answers[S.idx]=i;lsSet(progKey(),JSON.stringify({startedAt:S.startedAt,answers:S.answers}));render();}
+function finish(auto){
+ if(S.screen==='submitting')return;
+ if(!auto&&!confirm('Submit your answers now? You cannot retake this week.'))return;
+ clearInterval(S.tick);S.screen='submitting';render();
+ var used=Math.min(MINUTES*60,(now()-S.startedAt)/1000),sc=scoreOf(S.list,S.answers);
+ var ans=S.list.map(function(x,i){return Number.isInteger(S.answers[i])?S.answers[i]:-1;});
+ DB.finish(S.week,{finishedAt:now(),total:sc.total,sp:sc.sp,timeSec:Math.round(used),answers:ans}).then(function(){
+  lsDel(progKey());S.result={total:sc.total,sp:sc.sp,timeSec:Math.round(used),max:S.list.length,auto:auto};S.screen='result';render();
+ }).catch(function(e){S.screen='test';render();clearInterval(S.tick);S.tick=setInterval(tickTimer,500);setMsg('Could not submit: '+(e&&e.message||e)+' Check your internet and tap Submit again.');});
+}
+/* ---------- boards ---------- */
+function loadBoard(id,force){
+ S.boardId=id;var c=S.cache[S.week+'|'+id];
+ if(c&&!force&&now()-c.at<CACHE_MS){renderBoard();return;}
+ var host=root&&root.querySelector('#dmgChalBoard');if(host){host.innerHTML='';host.appendChild(E('div','hint','Loading...'));}
+ DB.board(S.week,id).then(function(rows){S.cache[S.week+'|'+id]={at:now(),rows:rows};renderBoard();}).catch(function(e){if(host){host.innerHTML='';host.appendChild(E('div','hint','Could not load the board. '+(e&&e.message||'')));}});
+}
+function renderBoard(){
+ var host=root&&root.querySelector('#dmgChalBoard');if(!host)return;host.innerHTML='';
+ var c=S.cache[S.week+'|'+S.boardId],chips=root.querySelectorAll('#dmgChalChips button');
+ [].forEach.call(chips,function(b){b.className=b.getAttribute('data-id')===S.boardId?'on':'';});
+ if(!c||!c.rows.length){host.appendChild(E('div','hint','No scores yet this week. Be the first!'));return;}
+ c.rows.forEach(function(r,i){var row=E('div','row');row.appendChild(E('div','rk',String(i+1)));row.appendChild(E('div','nm',r.nick));row.appendChild(E('div','sc',r.score+'/'+r.max));row.appendChild(E('div','tm',mmss(r.time)));host.appendChild(row);});
+}
+/* ---------- review of finished weeks ---------- */
+function openReview(week){
+ DB.getAttempt(week).then(function(a){
+  if(!a||!a.finishedAt||!a.answers){alert('No finished attempt found for that week.');return;}
+  S.review={week:week,list:questionsFor(week,a.track),answers:a.answers,total:a.total};S.screen='review';render();
+ });
+}
+/* ---------- screens ---------- */
+function render(){
+ if(!root)return;var w=wrap(),sc=S.screen;
+ if(sc==='loading'||sc==='submitting'){w.appendChild(top('Challenge'));w.appendChild(E('div','box',sc==='loading'?'Loading...':'Submitting your answers...'));return;}
+ if(sc==='auth')return renderAuth(w);
+ if(sc==='error'){w.appendChild(top('Challenge'));var eb=E('div','box',S.msg);w.appendChild(eb);w.appendChild(btn('Try again','big',boot));return;}
+ if(sc==='home')return renderHome(w);
+ if(sc==='test')return renderTest(w);
+ if(sc==='result')return renderResult(w);
+ if(sc==='review')return renderReview(w);
+}
+function renderAuth(w){
+ w.appendChild(top('Weekly Challenge'));
+ var b=E('div','box');b.appendChild(E('div','hint','Compete with other students every week. An account is only needed for the Challenge. The rest of the app does not need one.'));
+ var tabs=E('div','tabs');
+ [['in','Sign in'],['up','Create account']].forEach(function(t){var x=btn(t[1],S.authTab===t[0]?'on':'',function(){S.authTab=t[0];S.msg='';render();});tabs.appendChild(x);});
+ b.appendChild(tabs);
+ b.appendChild(E('label',null,'Email'));var em=E('input');em.type='email';em.autocomplete='email';b.appendChild(em);
+ b.appendChild(E('label',null,'Password (at least 6 characters)'));var pw=E('input');pw.type='password';pw.autocomplete=S.authTab==='up'?'new-password':'current-password';b.appendChild(pw);
+ var nk,track='bio';
+ if(S.authTab==='up'){
+  b.appendChild(E('label',null,'Nickname (shown on the leaderboard)'));nk=E('input');nk.maxLength=16;nk.placeholder='3 to 16 letters or numbers';b.appendChild(nk);
+  b.appendChild(E('label',null,'Your track'));var ch=E('div','chips');
+  [['bio','Biology track (Physics, Chemistry, Biology)'],['math','Maths track (Physics, Chemistry, Maths)']].forEach(function(t){var x=btn(t[1],t[0]===track?'on':'',function(){track=t[0];[].forEach.call(ch.children,function(c){c.className='';});x.className='on';});ch.appendChild(x);});
+  b.appendChild(ch);
+ }
+ var go=btn(S.authTab==='up'?'Create account':'Sign in','big',function(){
+  var e=em.value.trim(),p=pw.value;if(!e||!p){setMsg('Enter your email and password.');return;}
+  go.disabled=true;setMsg('Please wait...',true);
+  var pr;
+  if(S.authTab==='up'){var n=(nk.value||'').trim();
+   if(p.length<6){go.disabled=false;setMsg('Password must be at least 6 characters.');return;}
+   if(!/^[A-Za-z0-9 _.\-]{3,16}$/.test(n)){go.disabled=false;setMsg('Nickname must be 3 to 16 letters, numbers, spaces, dots or dashes.');return;}
+   pr=DB.signUp(e,p,n,track);
+  }else pr=DB.signIn(e,p);
+  pr.then(function(u){S.user=u||(DB.current&&DB.current());S.msg='';loadHome();}).catch(function(err){go.disabled=false;setMsg(err&&err.message||'Something went wrong.');});
+ });
+ b.appendChild(go);
+ if(S.authTab==='in'){var fg=btn('Forgot password?','alt',function(){var e=em.value.trim();if(!e){setMsg('Type your email first, then tap Forgot password.');return;}DB.reset(e).then(function(){setMsg('If that email has an account, a reset link was sent.',true);}).catch(function(err){setMsg(err&&err.message||'Could not send.');});});b.appendChild(fg);}
+ b.appendChild(E('div','msg',S.msg));
+ b.appendChild(E('div','note','Privacy: we keep only your email (for login), nickname, track and weekly scores. Other students see your nickname and score only, never your email.'));
+ w.appendChild(b);
+}
+function renderHome(w){
+ w.appendChild(top('Weekly Challenge'));
+ var u=S.user,b=E('div','box');
+ b.appendChild(E('div',null,'Hello '+u.nick+' - '+TRACKS[u.track].name));
+ var d=E('div','hint','Week of '+weekLabel(S.week)+'. A new set starts every Monday.');b.appendChild(d);w.appendChild(b);
+ var t=E('div','box');
+ if(S.attempt&&S.attempt.finishedAt){
+  t.appendChild(E('div',null,'Your score this week:'));t.appendChild(E('div','scorebig',S.attempt.total+' / '+(PER*3)));
+  t.appendChild(E('div','hint','Time: '+mmss(S.attempt.timeSec)+'. Correct answers and explanations open after the week ends.'));
+ }else{
+  t.appendChild(E('div',null,'This week: '+(PER*3)+' questions ('+PER+' each in '+TRACKS[u.track].subs.join(', ')+'). '+MINUTES+' minutes.'));
+  t.appendChild(E('div','tip','You get ONE attempt per week. Once you start, the clock keeps running even if you close the app.'));
+  var s=btn('Start this week\u2019s test','big',startTest);t.appendChild(s);
+ }
+ w.appendChild(t);
+ w.appendChild(E('h3',null,'Leaderboards (top '+BOARD_N+')'));
+ var ch=E('div','chips');ch.id='dmgChalChips';
+ BOARDS.forEach(function(x){var c=btn(x.label,x.id===S.boardId?'on':'',function(){loadBoard(x.id,false);});c.setAttribute('data-id',x.id);ch.appendChild(c);});
+ w.appendChild(ch);
+ var bb=E('div','box');bb.id='dmgChalBoard';bb.style.marginTop='10px';w.appendChild(bb);
+ w.appendChild(btn('Refresh board','alt',function(){loadBoard(S.boardId,true);}));
+ w.appendChild(E('div','msg',S.msg));
+ var pv=E('div');w.appendChild(pv);
+ DB.getAttempt(S.week-1).then(function(a){if(a&&a.finishedAt&&a.answers&&root&&S.screen==='home')pv.appendChild(btn('Review last week\u2019s answers (score '+a.total+')','alt',function(){openReview(S.week-1);}));});
+ w.appendChild(btn('Sign out','alt',function(){DB.signOut().then(function(){S.user=null;S.cache={};S.msg='';S.authTab='in';S.screen='auth';render();});}));
+ w.appendChild(E('div','note','Boards refresh about every 3 minutes. Ranked by score, then fastest time. Bad nicknames can be removed by the Creator.'));
+ renderBoard();
+}
+function renderTest(w){
+ var tp=E('div','top'),tm=E('div','timer',mmss(left()));tp.appendChild(tm);tp.appendChild(E('div','hint','Q '+(S.idx+1)+' of '+S.list.length));tp.appendChild(btn('Close','x',close));w.appendChild(tp);
+ var x=S.list[S.idx],q=x.q;
+ w.appendChild(E('div','hint',x.sub));w.appendChild(E('div','q',q.question));
+ q.options.forEach(function(o,i){var b=E('button','opt'+(S.answers[S.idx]===i?' sel':''));b.type='button';b.appendChild(E('b',null,String.fromCharCode(65+i)+'.'));b.appendChild(E('span',null,o));b.onclick=function(){pick(i);};w.appendChild(b);});
+ var nav=E('div','nav');
+ nav.appendChild(btn('Back','alt',function(){if(S.idx>0){S.idx--;render();}}));
+ if(S.idx<S.list.length-1)nav.appendChild(btn('Next','big',function(){S.idx++;render();}));
+ else nav.appendChild(btn('Submit','big',function(){finish(false);}));
+ w.appendChild(nav);
+ var dots=E('div','dots');S.list.forEach(function(_,i){var d=E('button',(Number.isInteger(S.answers[i])?'done ':'')+(i===S.idx?'cur':''),String(i+1));d.type='button';d.onclick=function(){S.idx=i;render();};dots.appendChild(d);});
+ w.appendChild(dots);w.appendChild(E('div','msg',S.msg));
+ if(S.idx<S.list.length-1)w.appendChild(btn('Submit now','alt',function(){finish(false);}));
+}
+function renderResult(w){
+ var r=S.result;w.appendChild(top('Your result'));
+ var b=E('div','box');b.appendChild(E('div','hint',r.auto?'Time is up. Your answers were submitted.':'Submitted.'));
+ b.appendChild(E('div','scorebig',r.total+' / '+r.max));b.appendChild(E('div','hint','Time used: '+mmss(r.timeSec)));
+ var s=E('div','hint',Object.keys(r.sp).map(function(k){return k+': '+r.sp[k]+'/'+PER;}).join('  |  '));s.style.marginTop='8px';b.appendChild(s);
+ b.appendChild(E('div','tip','Correct answers and explanations open after the week ends (Monday).'));w.appendChild(b);
+ w.appendChild(btn('See the leaderboards','big',function(){S.cache={};loadHome();}));
+}
+function renderReview(w){
+ var r=S.review;w.appendChild(top('Review: '+weekLabel(r.week)));
+ w.appendChild(E('div','box','Your score: '+r.total+' / '+r.list.length));
+ r.list.forEach(function(x,i){
+  var b=E('div','box'),a=r.answers[i];b.appendChild(E('div','hint',(i+1)+'. '+x.sub));b.appendChild(E('div','q',x.q.question));
+  x.q.options.forEach(function(o,j){var c=E('div','opt'+(j===x.q.answer?' good':(j===a?' bad':'')));c.appendChild(E('b',null,String.fromCharCode(65+j)+'.'));c.appendChild(E('span',null,o));b.appendChild(c);});
+  b.appendChild(E('div','hint',a>=0?(a===x.q.answer?'You got it right.':'You chose '+String.fromCharCode(65+a)+'.'):'You did not answer.'));
+  if(x.q.explanation)b.appendChild(E('div','ex',x.q.explanation));w.appendChild(b);
+ });
+ w.appendChild(btn('Back','big',function(){loadHome();}));
+}
+/* ---------- home tile ---------- */
+function tileOn(){if(CFG.publicTile)return true;if(/challenge/i.test(location.hash)){lsSet('dmgChalOn','1');return true;}return lsGet('dmgChalOn')==='1';}
+function addTile(){
+ if(!tileOn())return true;
+ var h=$('dmgHome');if(!h)return false;var t=h.querySelector('.hh-tiles');if(!t)return false;
+ if($('dmgHomeChal'))return true;
+ var b=E('button','hh-tile');b.type='button';b.id='dmgHomeChal';var i=E('i',null,'\uD83C\uDFC6');b.appendChild(i);b.appendChild(document.createTextNode('Challenge'));
+ b.onclick=open;t.appendChild(b);return true;
+}
+(function wait(n){if(addTile())return;if(n>0)setTimeout(function(){wait(n-1);},250);})(60);
+window.dmgChallenge={open:open,_questionsFor:questionsFor,_weekOf:weekOf,_scoreOf:scoreOf};
+})();
+</script>
