@@ -3882,7 +3882,7 @@ var FB=(function(){
   return new Error(m[c]||(e&&e.message?String(e.message).replace(/^Firebase:\s*/,''):'Something went wrong.'));}
  function profile(){
   var u=auth.currentUser;if(!u){user=null;return Promise.resolve(null);}
-  return M.fs.getDoc(M.fs.doc(db,'users',u.uid)).then(function(s){user=s.exists()?{uid:u.uid,email:u.email,nick:s.data().nick,track:s.data().track}:null;return user;});
+  return M.fs.getDoc(M.fs.doc(db,'users',u.uid)).then(function(s){user=s.exists()?{uid:u.uid,email:u.email,nick:s.data().nick,track:s.data().track}:{uid:u.uid,email:u.email,needsProfile:true};return user;});
  }
  function load(){
   if(ready)return ready;
@@ -3905,8 +3905,8 @@ var FB=(function(){
   signUp:function(email,pw,nick,track){return load().then(function(){return M.auth.createUserWithEmailAndPassword(auth,email,pw);}).then(function(c){
     return M.fs.setDoc(M.fs.doc(db,'users',c.user.uid),{nick:nick,track:track}).then(function(){user={uid:c.user.uid,email:email,nick:nick,track:track};return user;},function(err){return c.user.delete().catch(function(){}).then(function(){throw err;});});
    }).catch(function(e){throw fe(e);});},
-  signIn:function(email,pw){return load().then(function(){return M.auth.signInWithEmailAndPassword(auth,email,pw);}).then(profile).then(function(u){
-    if(!u)return M.auth.signOut(auth).then(function(){throw new Error('This account has no Challenge profile. Create a new account.');});return u;}).catch(function(e){throw e&&e.code?fe(e):e;});},
+  signIn:function(email,pw){return load().then(function(){return M.auth.signInWithEmailAndPassword(auth,email,pw);}).then(profile).catch(function(e){throw e&&e.code?fe(e):e;});},
+  createProfile:function(nick,track){var u=user;return M.fs.setDoc(M.fs.doc(db,'users',u.uid),{nick:nick,track:track}).then(function(){user={uid:u.uid,email:u.email,nick:nick,track:track};return user;}).catch(function(e){throw fe(e);});},
   signOut:function(){user=null;return auth?M.auth.signOut(auth):Promise.resolve();},
   reset:function(email){return load().then(function(){return M.auth.sendPasswordResetEmail(auth,email);}).catch(function(e){throw fe(e);});},
   getAttempt:function(week){return M.fs.getDoc(M.fs.doc(db,'attempts',aid(week))).then(function(s){
@@ -3975,9 +3975,10 @@ function boot(){
  syncClock().then(function(){return DB.init();}).then(function(){
   S.week=weekOf(now());S.user=DB.current();
   if(!S.user){S.screen='auth';render();return;}
-  loadHome();
+  afterAuth();
  }).catch(function(e){S.screen='error';S.msg=(e&&e.message)||'Could not load.';render();});
 }
+function afterAuth(){if(S.user&&S.user.needsProfile){S.screen='profile';S.msg='';render();}else loadHome();}
 function loadHome(){
  S.week=weekOf(now());S.screen='loading';render();
  DB.getAttempt(S.week).then(function(a){
@@ -4041,11 +4042,28 @@ function render(){
  if(!root)return;var w=wrap(),sc=S.screen;
  if(sc==='loading'||sc==='submitting'){w.appendChild(top('Challenge'));w.appendChild(E('div','box',sc==='loading'?'Loading...':'Submitting your answers...'));return;}
  if(sc==='auth')return renderAuth(w);
+ if(sc==='profile')return renderProfile(w);
  if(sc==='error'){w.appendChild(top('Challenge'));var eb=E('div','box',S.msg);w.appendChild(eb);w.appendChild(btn('Try again','big',boot));return;}
  if(sc==='home')return renderHome(w);
  if(sc==='test')return renderTest(w);
  if(sc==='result')return renderResult(w);
  if(sc==='review')return renderReview(w);
+}
+function renderProfile(w){
+ w.appendChild(top('Finish setup'));
+ var b=E('div','box');b.appendChild(E('div','hint','You are signed in as '+S.user.email+'. Pick a nickname and your track to join the Challenge.'));
+ b.appendChild(E('label',null,'Nickname (shown on the leaderboard)'));var nk=E('input');nk.maxLength=16;nk.placeholder='3 to 16 letters or numbers';b.appendChild(nk);
+ var track='bio';b.appendChild(E('label',null,'Your track'));var ch=E('div','chips');
+ [['bio','Biology track (Physics, Chemistry, Biology)'],['math','Maths track (Physics, Chemistry, Maths)']].forEach(function(t){var x=btn(t[1],t[0]===track?'on':'',function(){track=t[0];[].forEach.call(ch.children,function(c){c.className='';});x.className='on';});ch.appendChild(x);});
+ b.appendChild(ch);
+ var go=btn('Save and continue','big',function(){var n=(nk.value||'').trim();
+  if(!/^[A-Za-z0-9 _.\-]{3,16}$/.test(n)){setMsg('Nickname must be 3 to 16 letters, numbers, spaces, dots or dashes.');return;}
+  go.disabled=true;setMsg('Please wait...',true);
+  DB.createProfile(n,track).then(function(u){S.user=u;S.msg='';loadHome();}).catch(function(err){go.disabled=false;setMsg(err&&err.message||'Could not save.');});});
+ b.appendChild(go);b.appendChild(E('div','msg',S.msg));
+ b.appendChild(btn('Sign out','alt',function(){DB.signOut().then(function(){S.user=null;S.authTab='in';S.screen='auth';render();});}));
+ b.appendChild(E('div','note','Your track cannot be changed later. Other students see your nickname and score only.'));
+ w.appendChild(b);
 }
 function renderAuth(w){
  w.appendChild(top('Weekly Challenge'));
@@ -4071,7 +4089,7 @@ function renderAuth(w){
    if(!/^[A-Za-z0-9 _.\-]{3,16}$/.test(n)){go.disabled=false;setMsg('Nickname must be 3 to 16 letters, numbers, spaces, dots or dashes.');return;}
    pr=DB.signUp(e,p,n,track);
   }else pr=DB.signIn(e,p);
-  pr.then(function(u){S.user=u||(DB.current&&DB.current());S.msg='';loadHome();}).catch(function(err){go.disabled=false;setMsg(err&&err.message||'Something went wrong.');});
+  pr.then(function(u){S.user=u||(DB.current&&DB.current());S.msg='';afterAuth();}).catch(function(err){go.disabled=false;setMsg(err&&err.message||'Something went wrong.');});
  });
  b.appendChild(go);
  if(S.authTab==='in'){var fg=btn('Forgot password?','alt',function(){var e=em.value.trim();if(!e){setMsg('Type your email first, then tap Forgot password.');return;}DB.reset(e).then(function(){setMsg('If that email has an account, a reset link was sent.',true);}).catch(function(err){setMsg(err&&err.message||'Could not send.');});});b.appendChild(fg);}
