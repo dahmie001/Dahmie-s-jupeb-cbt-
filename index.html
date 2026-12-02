@@ -3785,6 +3785,25 @@ html[data-dtheme="mercury"] #dmgHome{--h-bg:#edf0f3;--h-fg:#1c2630;--h-sub:#5d6b
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+<script id="dahmie-noreload">
+(function(){
+/* Stop swipe-down refresh and warn before leaving during a test */
+var st=document.createElement('style');
+st.id='dmgNoPull';
+st.textContent='html,body{overscroll-behavior-y:none!important}*{overscroll-behavior-y:contain}';
+document.head.appendChild(st);
+function testRunning(){
+ var ex=document.getElementById('exam');
+ if(ex&&!ex.classList.contains('hidden'))return true;
+ var ch=document.getElementById('dmgChal');
+ if(ch&&ch.classList.contains('on')&&ch.querySelector('.timer'))return true;
+ return false;
+}
+window.addEventListener('beforeunload',function(e){
+ if(testRunning()){e.preventDefault();e.returnValue='';return '';}
+});
+})();
+</script>
 <script id="dahmie-challenge">
 (function(){
 'use strict';
