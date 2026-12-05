@@ -1332,8 +1332,14 @@ function _zc(a){var s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i])
 var _WA=_zc([50,51,52,55,48,55,57,50,56,54,53,50,54]);
 var _HASH=3095447738922006,_FREE_Q=15,_FREE_S=20*60,_K='dg_v5_unlock_k2';
 var _ST=null;try{_ST=window.localStorage;_ST.setItem('_t','1');_ST.removeItem('_t');}catch(e){_ST=null;}
-function _full(){var v=null;try{v=_ST&&_ST.getItem(_K);}catch(e){}return v==='1';}
-function _setFull(){try{_ST&&_ST.setItem(_K,'1');}catch(e){}}
+var _CK='dg_v5_ok';
+function _cget(){try{return new RegExp('(?:^|; )'+_CK+'=1').test(document.cookie);}catch(e){return false;}}
+function _cset(){try{document.cookie=_CK+'=1; max-age=31536000; path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'');}catch(e){}}
+function _full(){var v=null;try{v=_ST&&_ST.getItem(_K);}catch(e){}
+ if(v==='1'){if(!_cget())_cset();return true;}
+ if(window.__dgMem||_cget()){window.__dgMem=true;try{_ST&&_ST.setItem(_K,'1');}catch(e){}return true;}
+ return false;}
+function _setFull(){window.__dgMem=true;try{_ST&&_ST.setItem(_K,'1');}catch(e){}_cset();}
 function _check(v){v=String(v).trim().toUpperCase();return /^[A-Z]{6}26$/.test(v)&&v.slice(0,6).split('').sort().join('')==='ADFNOW';}
 window.__dg_limit=function(lst,field){if(_full())return lst;var subs=[];lst.forEach(function(q){if(subs.indexOf(q[field])<0)subs.push(q[field]);});var per=Math.ceil(_FREE_Q/Math.max(1,subs.length)),out=[];subs.forEach(function(s){out=out.concat(lst.filter(function(q){return q[field]===s;}).slice(0,per));});return out.slice(0,_FREE_Q);};
 window.__dg_time=function(sec){return _full()?sec:Math.min(sec,_FREE_S);};
@@ -1352,6 +1358,8 @@ window.__dg_full=_full;window.__dg_setFull=_setFull;window.__dg_check=_check;win
 <script id="dahmie-v5-gate">(function(){
 'use strict';
 function full(){try{return !!window.__dg_full()}catch(e){return false}}
+try{var _m=/[#&?]c=([A-Za-z0-9]+)/.exec(location.hash||'');if(_m&&window.__dg_check(_m[1]))window.__dg_setFull();}catch(e){}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 if(full())return;
 var SK='dg_v5_trial_ok';try{if(sessionStorage.getItem(SK)==='1')return;}catch(e){}
 function build(){
@@ -1360,6 +1368,7 @@ function build(){
  g.innerHTML='<div class="box"><div style="font-size:38px">🔐</div><h2>DAHMIE\'S JUPEB CBT V5</h2><p>This is the <b>new version</b>. Enter your <b>one-time verification code</b> for full access. You will only do this once on this phone.</p><div class="free">✅ The app is completely FREE. Message the Creator 👑 on WhatsApp and he will send you the V5 code. Do not pay anyone for it.</div><button class="wa" id="v5Wa" type="button">👑 Message the Creator for your code (07079286526)</button><input id="v5Code" placeholder="••••••••" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="8"><button class="go" id="v5Go" type="button">Verify &amp; open</button><div class="msg" id="v5Msg"></div><button id="v5Trial" type="button" style="background:#202d49;color:#f4f7ff;border:1px solid #68e0bd88">Continue with free limits</button><p style="font-size:13px">Free limits: <b>10 questions per subject</b> and <b>20 minutes</b> per test. Enter your code for full access.</p><p style="font-size:12px">Codes from older versions will not work here.</p></div>';
  document.body.appendChild(g);
  document.documentElement.style.overflow='hidden';
+ try{if(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone){var _t=document.createElement('p');_t.style.cssText='font-size:12.5px';_t.innerHTML='\uD83D\uDCF1 <b>iPhone tip:</b> open this link in <b>Safari</b>, tap <b>Share</b>, then <b>Add to Home Screen</b>. Open the app from your Home Screen so it remembers you.';g.querySelector('.box').appendChild(_t);}}catch(e){}
  document.getElementById('v5Wa').onclick=function(){window.open('https://wa.me/'+window.__dg_wa+'?text='+encodeURIComponent("Hello Creator, I want the V5 access code for DAHMIE'S JUPEB CBT V5."),'_blank');};
  function go(){
   var v=document.getElementById('v5Code').value,m=document.getElementById('v5Msg');

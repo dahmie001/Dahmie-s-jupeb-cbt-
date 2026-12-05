@@ -1,4 +1,4 @@
-const V='dahmie-cbt-v5';
+const V='dahmie-cbt-v6';
 const SMALL=['./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SMALL).then(()=>c.add('./index.html')).then(()=>c.add('./study.js'))).catch(()=>{}).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
@@ -20,6 +20,10 @@ self.addEventListener('fetch',e=>{
    if(hit){e.waitUntil(net);return hit;}
    return net.then(n=>n||fetch(r));
   })));return;
+ }
+ if(u.origin===location.origin&&/\/y22pdfs\.js$/.test(u.pathname)){
+  /* 2022 papers: downloaded only when first opened, then kept for offline use */
+  e.respondWith(caches.open(V).then(c=>c.match('./y22pdfs.js').then(hit=>hit||fetch(r).then(n=>{if(n&&n.ok)c.put('./y22pdfs.js',n.clone());return n;}))));return;
  }
  if(u.origin!==location.origin)return;
  e.respondWith(caches.match(r,{ignoreSearch:true}).then(c=>c||fetch(r)));
