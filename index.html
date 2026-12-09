@@ -4270,6 +4270,17 @@ function open(){
  S.screen='loading';render();
  load(function(){S.screen='pick';S.year=null;S.subject=null;S.q=null;render();});
 }
+function openFor(year,subject){
+ css();if(!root){root=E('div');root.id='dmgTheory';document.body.appendChild(root);}
+ root.classList.add('on');document.documentElement.classList.add('dmg-theory-open');root.scrollTop=0;
+ S.screen='loading';render();
+ load(function(){
+  S.q=null;
+  var has=S.data.some(function(q){return q.year===year&&q.subject===subject;});
+  if(has){S.year=year;S.subject=subject;S.screen='list';}else{S.year=null;S.subject=null;S.screen='pick';}
+  render();
+ });
+}
 function close(){if(root)root.classList.remove('on');document.documentElement.classList.remove('dmg-theory-open');}
 function top(t,back){var d=E('div','top');d.appendChild(E('h2',null,t));var r=E('div');if(back)r.appendChild(btn('Back','x',back));r.appendChild(document.createTextNode(' '));r.appendChild(btn('Close','x',close));d.appendChild(r);return d;}
 function uniq(a){return a.filter(function(x,i){return a.indexOf(x)===i;});}
@@ -4277,7 +4288,7 @@ function render(){
  if(!root)return;root.innerHTML='';var w=E('div','cw');root.appendChild(w);
  if(S.screen==='loading'){w.appendChild(top('Theory & Essay'));w.appendChild(E('div','box','Loading...'));return;}
  if(S.screen==='pick')return pick(w);
- if(S.screen==='list')return list(w);
+ if(S.screen==='list')return listScreen(w);
  if(S.screen==='q')return question(w);
 }
 function pick(w){
@@ -4292,7 +4303,7 @@ function pick(w){
   w.appendChild(c2);
  }
 }
-function list(w){
+function listScreen(w){
  w.appendChild(top(S.year+' '+S.subject,function(){S.screen='pick';render();}));
  var qs=S.data.filter(function(q){return q.year===S.year&&q.subject===S.subject;}),last=null;
  qs.forEach(function(q){
@@ -4322,6 +4333,50 @@ function question(w){
  w.appendChild(E('div','hint','Model answers were written for this app and checked against the book. Your teacher\u2019s marking scheme comes first.'));
  w.appendChild(btn('Clear my typed answers for this question','alt',function(){if(!confirm('Clear everything you typed for this question?'))return;q.parts.forEach(function(p){lsSet(key(p.label),'');});render();}));
 }
+
+/* ---------- Section B inside CBT mode ---------- */
+function secBBlock(host,pairs){
+ var old=$('dmgSecB');if(old&&old.parentNode)old.parentNode.removeChild(old);
+ var box=E('div');box.id='dmgSecB';box.style.cssText='margin:16px 0;padding:14px;border:1px solid #d9cbb0;border-radius:14px;background:rgba(255,248,230,.08)';
+ var h=E('div',null,'\uD83D\uDCDD Section B (Theory)');h.style.cssText='font-weight:800;margin-bottom:6px';box.appendChild(h);
+ var p=E('div',null,'Typed-answer questions with model answers to compare. They are not marked by the app.');p.style.cssText='font-size:13px;opacity:.85;margin-bottom:8px';box.appendChild(p);
+ pairs.forEach(function(x){var b=E('button','alt','Open '+x[0]+' '+x[1]+' theory');b.type='button';b.style.cssText='display:block;width:100%;margin-top:6px';b.onclick=function(){openFor(x[0],x[1]);};box.appendChild(b);});
+ host.appendChild(box);
+}
+function availablePairs(years,subjects,cb){
+ load(function(){
+  var out=[];S.data.forEach(function(q){
+   var ok=(years.indexOf('ALL')>-1||years.indexOf(q.year)>-1)&&(!subjects||subjects.indexOf(q.subject)>-1);
+   if(ok&&!out.some(function(x){return x[0]===q.year&&x[1]===q.subject;}))out.push([q.year,q.subject]);
+  });
+  cb(out);
+ });
+}
+function addToSetup(){
+ var y=$('year');if(!y||$('dmgSecB'))return;
+ var row=y.closest('.row');if(!row||!row.parentNode)return;
+ availablePairs(['ALL'],null,function(pairs){
+  if(!pairs.length||$('dmgSecB'))return;
+  secBBlock(row.parentNode,pairs);
+  var b=$('dmgSecB');row.parentNode.insertBefore(b,row.nextSibling);
+ });
+}
+function addToResult(){
+ try{
+  var r=$('result');if(!r||typeof list==='undefined'||!list||!list.length)return;
+  var years=[],subs=[];list.forEach(function(q){if(years.indexOf(q.year)<0)years.push(q.year);if(subs.indexOf(q.subject)<0)subs.push(q.subject);});
+  availablePairs(years,subs,function(pairs){if(!pairs.length)return;secBBlock(r,pairs);});
+ }catch(e){}
+}
+(function hook(n){
+ if(typeof window.finish==='function'&&!window.finish.__dmgSecB){
+  var f0=window.finish;
+  var f1=function(){var rv=f0.apply(this,arguments);setTimeout(addToResult,500);return rv;};
+  f1.__dmgSecB=1;window.finish=f1;
+ }else if(n>0)setTimeout(function(){hook(n-1);},250);
+})(40);
+(function wait(n){if($('year')&&$('year').closest('.row')){addToSetup();return;}if(n>0)setTimeout(function(){wait(n-1);},250);})(60);
+
 /* ---------- home tile ---------- */
 function addTile(){
  var h=$('dmgHome');if(!h)return false;var t=h.querySelector('.hh-tiles');if(!t)return false;
@@ -4331,6 +4386,6 @@ function addTile(){
  var ch=$('dmgHomeChal');if(ch&&ch.nextSibling)t.insertBefore(b,ch.nextSibling);else t.appendChild(b);return true;
 }
 (function wait(n){if(addTile())return;if(n>0)setTimeout(function(){wait(n-1);},250);})(60);
-window.dmgTheory={open:open};
+window.dmgTheory={open:open,openFor:openFor};
 })();
 </script>
